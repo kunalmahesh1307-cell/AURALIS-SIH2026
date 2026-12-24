@@ -105,3 +105,10 @@ Use the documented dataset/model sources and reproduce the benchmark locally whe
 - Team: **Auralis**
 - Category: **Hardware**
 - Theme: **Miscellaneous**
+
+
+## Run the software (portable path)
+
+For a WAV input, run `python auralis_run.py enhance path/to/input.wav -o results/enhanced.wav`. To record and enhance a microphone segment, run `python auralis_run.py mic --seconds 5 --play`. See [QUICKSTART.md](QUICKSTART.md) for Windows setup and audio-device selection. This path does not depend on the optional `data/noise/` assets required by the older dashboard demo.
+
+**Scope note:** the microphone workflow records and processes a segment before playback; it is not zero-latency streaming or a completed physical ANC system. Embedded deployment still requires board-level integration and measurements.
