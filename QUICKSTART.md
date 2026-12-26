@@ -1,79 +1,56 @@
 # AURALIS Quick Start
 
-AURALIS is an AI-based digital speech-enhancement prototype using DeepFilterNet2. The runner below processes a WAV file or records a short microphone segment, enhances it, and saves the result.
+AURALIS is an AI-based digital speech-enhancement prototype using DeepFilterNet2.
 
-> This is segment-based processing. It is not yet zero-latency streaming, physical active-noise-cancellation hardware, or proof of embedded real-time performance.
+## Windows desktop application
 
-## 1. Windows laptop setup
+Open PowerShell in the repository root and run:
 
-Open PowerShell in the repository root (\`C:\Users\kunal\AURALIS\`).
+```powershell
+.\run_auralis.ps1
+```
 
-Use the existing Python 3.12 virtual environment if available:
+The launcher uses the repository .venv when present; otherwise it uses the active python command. The environment must have requirements.txt installed. Python 3.12 is the intended Windows environment for the existing project.
 
-\`\`\`powershell
-.\.venv\Scripts\Activate.ps1
-python -c "import sys; print(sys.executable)"
-\`\`\`
+If PowerShell blocks local scripts, use:
 
-If the environment does not exist, create it with Python 3.12:
+```powershell
+.\run_auralis.bat
+```
 
-\`\`\`powershell
-py -3.12 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-\`\`\`
+## Application workflow
 
-Install the project dependencies:
+1. Select a WAV file, or select the microphone and press Start microphone.
+2. For microphone input, press Stop & use recording when finished.
+3. Press Enhance with DFN2.
+4. Play the original and enhanced audio. Generated WAV files are saved under results/auralis_run/.
 
-\`\`\`powershell
-python -m pip install -r requirements.txt
-\`\`\`
+The first model load may download DeepFilterNet2 model assets and take longer.
 
-If these packages are already installed in the active environment, do not reinstall them unnecessarily.
+## Command-line alternatives
 
-## 2. Run AURALIS on a WAV file
+Enhance a WAV:
 
-\`\`\`powershell
-python auralis_run.py enhance "C:\path\to\input.wav" -o "results\enhanced.wav"
-\`\`\`
-
-The first run may download DeepFilterNet2 model assets. The output is written at the model's expected sample rate (normally 48 kHz).
-
-To play the enhanced WAV after processing:
-
-\`\`\`powershell
+```powershell
 python auralis_run.py enhance "C:\path\to\input.wav" -o "results\enhanced.wav" --play
-\`\`\`
+```
 
-## 3. Record and enhance a microphone segment
+Record a fixed-duration microphone segment:
 
-\`\`\`powershell
+```powershell
 python auralis_run.py mic --seconds 5 --play
-\`\`\`
+```
 
-This records the actual sound reaching the selected microphone, enhances the recorded segment, saves both raw and enhanced WAV files under \`results\auralis_run\`, and plays the enhanced result. It is not continuous real-time streaming; playback starts after processing finishes.
+List audio devices:
 
-If the default microphone or output is wrong, list devices:
-
-\`\`\`powershell
+```powershell
 python auralis_run.py devices
-\`\`\`
+```
 
-Then pass the device index, for example:
+## Model and processing status
 
-\`\`\`powershell
-python auralis_run.py mic --input-device 1 --output-device 4 --seconds 5 --play
-\`\`\`
-
-Replace \`1\` and \`4\` with the actual indexes shown on your machine.
-
-## 4. Existing dashboard demo
-
-The older GUI demonstration remains at \`demo/AURALIS_DEMO.py\`. It expects local noise assets at \`data/noise/...\`, which are not included in the public repository because datasets/audio assets are kept out of Git. Use the commands above for a self-contained WAV/microphone workflow that does not need those noise files.
-
-## 5. Current project status
-
-- Laptop WAV enhancement: run using the \`enhance\` command.
-- Microphone segment enhancement: run using the \`mic\` command.
-- Controlled benchmark numbers in the repository are offline results and should be cited as such.
-- Embedded deployment requires a supported Linux ARM64 runtime and board-specific audio/inference measurements. Do not claim it is complete until it has been run on the actual board.
+- Primary: DeepFilterNet2, explicitly selected by the inference code.
+- Backup: GTCRN is not wired as a complete model/inference backend in this branch.
+- Microphone: capture-until-stop followed by whole-segment enhancement, not zero-latency streaming.
+- Physical ANC: not implemented; AURALIS is digital speech enhancement.
+- Embedded: Radxa ZERO 3W deployment remains a separate integration and validation stage.
