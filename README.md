@@ -112,3 +112,18 @@ Use the documented dataset/model sources and reproduce the benchmark locally whe
 For a WAV input, run `python auralis_run.py enhance path/to/input.wav -o results/enhanced.wav`. To record and enhance a microphone segment, run `python auralis_run.py mic --seconds 5 --play`. See [QUICKSTART.md](QUICKSTART.md) for Windows setup and audio-device selection. This path does not depend on the optional `data/noise/` assets required by the older dashboard demo.
 
 **Scope note:** the microphone workflow records and processes a segment before playback; it is not zero-latency streaming or a completed physical ANC system. Embedded deployment still requires board-level integration and measurements.
+
+
+## Desktop application (software-completion branch)
+
+Launch the AURALIS desktop GUI on Windows:
+
+```powershell
+.\run_auralis.ps1
+```
+
+Or double-click `run_auralis.bat`. The GUI supports WAV selection, microphone capture until Stop, DeepFilterNet2 segment enhancement, audio-device selection, and original/enhanced playback. Outputs are written to `results/auralis_run/`.
+
+**Processing boundary:** microphone audio is processed after recording stops. This is segment-based enhancement, not causal streaming, zero-latency communication, or physical acoustic ANC. DeepFilterNet2 is the active primary model. GTCRN is not exposed as a working backup until its model assets and complete inference path are present.
+
+See [QUICKSTART.md](QUICKSTART.md) and [SOFTWARE_STATUS.md](SOFTWARE_STATUS.md). The Windows desktop workflow does not establish Radxa ZERO 3W compatibility; board deployment still requires ARM64 software/audio integration and on-device measurements.
