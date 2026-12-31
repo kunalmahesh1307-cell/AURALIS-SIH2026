@@ -9,11 +9,11 @@
 
 ## GTCRN model artifact
 
-Download the published model:
+Download the published model automatically with:
 
-https://github.com/k2-fsa/sherpa-onnx/releases/download/speech-enhancement-models/gtcrn_simple.onnx
+python scripts/download_gtcrn_model.py
 
-Place it at models/gtcrn/gtcrn_simple.onnx, or set AURALIS_GTCRN_MODEL to its path. The binary is not committed to Git.
+The default destination is models/gtcrn/gtcrn_simple.onnx. You can override it with --output or set AURALIS_GTCRN_MODEL. The binary is not committed to Git.
 
 Install the optional runtime:
 
@@ -36,6 +36,13 @@ GTCRN operates at 16 kHz mono. The adapter resamples the caller's audio to 16 kH
     print(result.requested_model, result.used_model, result.fallback_used)
 
 Select GTCRN as requested model with primary="gtcrn". Set fallback_enabled=False to disable automatic fallback.
+
+## CLI usage
+
+- GTCRN: python auralis_run.py enhance input.wav --model gtcrn -o enhanced_gtcrn.wav
+- DFN2 with GTCRN fallback: python auralis_run.py enhance input.wav --model dfn2 --fallback -o enhanced.wav
+- The same --model and --fallback options are available for microphone segment capture.
+- The existing default command remains the original DFN2-only path for backwards compatibility.
 
 ## Validation gates
 
