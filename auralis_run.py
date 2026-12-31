@@ -51,6 +51,33 @@ def process_wav(input_path: Path, output_path: Path, model, state):
     return output_path
 
 
+def process_dual_wav(input_path: Path, output_path: Path, primary: str, fallback_enabled: bool):
+    """Enhance a WAV through the common DFN2/GTCRN interface."""
+    from src.inference.dual_model import DualModelEnhancer
+
+    input_path = input_path.expanduser().resolve()
+    output_path = output_path.expanduser().resolve()
+    if not input_path.is_file():
+        raise FileNotFoundError(f"Input WAV does not exist: {input_path}")
+    audio, sample_rate = sf.read(str(input_path), dtype="float32", always_2d=True)
+    audio = audio.mean(axis=1, dtype=np.float32)
+    engine = DualModelEnhancer(primary=primary, fallback_enabled=fallback_enabled)
+    started = time.perf_counter()
+    result = engine.enhance(audio, int(sample_rate))
+    elapsed = time.perf_counter() - started
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    sf.write(str(output_path), result.audio, result.sample_rate, subtype="PCM_16")
+    duration = len(result.audio) / float(result.sample_rate)
+    print(f"[AURALIS] Requested model: {result.requested_model}")
+    print(f"[AURALIS] Model used: {result.used_model}")
+    print(f"[AURALIS] Fallback used: {result.fallback_used}")
+    print(f"[AURALIS] Saved: {output_path}")
+    print(f"[AURALIS] Processing time: {elapsed:.3f} s")
+    if duration > 0:
+        print(f"[AURALIS] Segment RTF: {elapsed / duration:.4f}")
+    return output_path
+
+
 def record_segment(seconds: float, device: int | None, output_path: Path):
     if seconds <= 0 or seconds > 300:
         raise ValueError("--seconds must be greater than 0 and no more than 300")
@@ -92,6 +119,8 @@ def main():
     wav_cmd.add_argument("input", type=Path, help="Input WAV file")
     wav_cmd.add_argument("-o", "--output", type=Path, default=None, help="Output WAV path")
     wav_cmd.add_argument("--play", action="store_true", help="Play enhanced output")
+    wav_cmd.add_argument("--model", choices=("dfn2", "gtcrn"), default="dfn2", help="Requested enhancement model")
+    wav_cmd.add_argument("--fallback", action="store_true", help="Try the other model if the requested model fails")
 
     mic_cmd = sub.add_parser("mic", help="Record a microphone segment and enhance it")
     mic_cmd.add_argument("--seconds", type=float, default=5.0, help="Recording duration (default: 5 seconds)")
@@ -99,6 +128,8 @@ def main():
     mic_cmd.add_argument("--output-device", type=int, default=None, help="sounddevice output device index for --play")
     mic_cmd.add_argument("-o", "--output", type=Path, default=None, help="Enhanced output WAV path")
     mic_cmd.add_argument("--play", action="store_true", help="Play enhanced output")
+    mic_cmd.add_argument("--model", choices=("dfn2", "gtcrn"), default="dfn2", help="Requested enhancement model")
+    mic_cmd.add_argument("--fallback", action="store_true", help="Try the other model if the requested model fails")
 
     sub.add_parser("devices", help="List audio input/output devices")
 
@@ -116,14 +147,18 @@ def main():
         raw_input = RESULTS / f"mic_input_{stamp}.wav"
         output = args.output or (RESULTS / f"mic_enhanced_{stamp}.wav")
 
-    print("[AURALIS] Loading DeepFilterNet2 (first run may download model assets)...")
-    model, state, _ = init_df("DeepFilterNet2")
-    print("[AURALIS] Model loaded.")
-
     if args.command == "mic":
         raw_input = record_segment(args.seconds, args.input_device, raw_input)
 
-    output = process_wav(raw_input, output, model, state)
+    if args.model != "dfn2" or args.fallback:
+        print(f"[AURALIS] Requested model: {args.model}; fallback: {args.fallback}")
+        output = process_dual_wav(raw_input, output, args.model, args.fallback)
+    else:
+        # Preserve the existing, user-confirmed DFN2 desktop/CLI path by default.
+        print("[AURALIS] Loading DeepFilterNet2 (first run may download model assets)...")
+        model, state, _ = init_df("DeepFilterNet2")
+        print("[AURALIS] Model loaded.")
+        output = process_wav(raw_input, output, model, state)
 
     if args.play:
         enhanced_audio, sr = sf.read(str(output), dtype="float32")
