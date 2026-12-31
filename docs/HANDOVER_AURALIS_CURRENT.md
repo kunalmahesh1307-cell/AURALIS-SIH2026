@@ -1,5 +1,5 @@
 # AURALIS SIH 2026 — Project Handover
-Last updated: 31 December 2026 (dual-model scope clarified)
+Last updated: 31 December 2026 (dual-model GUI integration + CI verified)
 Repository: https://github.com/kunalmahesh1307-cell/AURALIS-SIH2026
 Problem statement: SIH26052 — AI/ML adaptive digital speech enhancement / noise suppression for defence environments.
 
@@ -195,3 +195,33 @@ The user explicitly reaffirmed that AURALIS must NOT be DFN2-only. Required stra
 - Latest known branch head at this handover edit: `977930eb7df61a26d5039c52f0798912f36c3183`.
 - CI on earlier implementation commit `a055fb1f459991c3179e995f3576443e7d1bdbf9` completed successfully, including compile and unit tests. CI for the newer GUI/workflow edits is queued/in progress and must be checked before claiming final pass.
 - Real GTCRN checkpoint execution, Windows GUI click-through, model quality comparison and end-to-end fallback on actual model failure remain unverified. User must download checkpoint and run the exact local validation command once supplied.
+
+
+### CI result update — 31 Dec 2026
+- Latest feature branch head: `f1ffb622c56050fd50c388e741b8667dbe727676`.
+- GitHub Actions run #76 (push) and run #77 (pull request) both completed successfully.
+- Verified steps on latest commit: install NumPy + SciPy, compile `auralis_app.py`, `auralis_run.py`, `src`, and `tests`; execute `python -m unittest discover -s tests -v`.
+- This confirms syntax and the current automated unit-test suite only. It does NOT prove real GTCRN checkpoint inference, Windows GUI runtime, audio device behaviour, speech-quality metrics or ARM64 deployment.
+- PR #4 remains open as draft: https://github.com/kunalmahesh1307-cell/AURALIS-SIH2026/pull/4. Do not merge until the local Windows smoke test and real GTCRN inference have been performed.
+
+### Exact local Windows validation requested
+Run from `C:\Users\kunal\AURALIS` after pulling branch `feature/dual-model-gtcrn`:
+```powershell
+git fetch origin
+git checkout feature/dual-model-gtcrn
+git pull
+python -m pip install -r requirements-gtcrn.txt
+New-Item -ItemType Directory -Force models\checkpoints
+Invoke-WebRequest -Uri "https://raw.githubusercontent.com/Xiaobin-Rong/gtcrn/main/checkpoints/model_trained_on_dns3.tar" -OutFile "models\checkpoints\model_trained_on_dns3.tar"
+python -m compileall -q auralis_app.py auralis_run.py src tests
+python -m unittest discover -s tests -v
+.\run_auralis.ps1
+```
+Then test once with DFN2 selected and once with GTCRN selected using the same WAV. Confirm the status line reports the model actually used. Send the complete terminal output and any GUI error. Do not merge PR #4 until this real-model test is confirmed.
+
+### Current implementation boundary
+- The Windows GUI has a DFN2/GTCRN selector and attempts the other model if the selected model fails.
+- DFN2 remains default and the existing DFN2 `process_wav` path is preserved.
+- GTCRN uses official reference PyTorch architecture and DNS3 pretrained checkpoint, at 16 kHz. Checkpoint is external and must be downloaded locally.
+- The common router has fake-backend tests; GUI currently performs its fallback orchestration directly so it can preserve the old DFN2 processing path.
+- Still pending: real checkpoint inference, local GUI verification, objective matched-case comparison, and embedded live audio validation.
