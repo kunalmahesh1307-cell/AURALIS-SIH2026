@@ -18,7 +18,7 @@
 ## Validation status
 - Unit tests for backend selection, GTCRN fallback, explicit GTCRN primary selection, disabled fallback, both-backend failure, and invalid input have been added.
 - Unit-test CI completed successfully on an earlier dual-model branch commit.
-- An additional CI job now installs sherpa-onnx, downloads the ONNX artifact, and runs real GTCRN inference. Latest result must be checked before claiming runtime success.
+- GitHub Actions run #31 passed a real GTCRN inference smoke test on Ubuntu x86_64 using sherpa-onnx 2.0.4 and the official downloaded ONNX artifact. Windows and ARM64 runtime/audio validation remain open.
 - User's Windows GUI baseline must be rechecked after pulling the branch.
 - No matched DFN2-vs-GTCRN PESQ/STOI/SNR/RTF comparison has been completed yet.
 
