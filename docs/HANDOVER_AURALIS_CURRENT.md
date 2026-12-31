@@ -1,5 +1,5 @@
 # AURALIS SIH 2026 — Project Handover
-Last updated: 31 December 2026
+Last updated: 31 December 2026 (dual-model scope clarified)
 Repository: https://github.com/kunalmahesh1307-cell/AURALIS-SIH2026
 Problem statement: SIH26052 — AI/ML adaptive digital speech enhancement / noise suppression for defence environments.
 
@@ -9,7 +9,7 @@ Problem statement: SIH26052 — AI/ML adaptive digital speech enhancement / nois
 3. Paste the prompt below.
 
 ### Handover prompt (copy/paste)
-You are continuing my existing AURALIS SIH 2026 project. Do NOT restart it or redesign it from scratch. Read the attached HANDOVER_AURALIS_CURRENT.md first, then inspect the latest GitHub repository and its current main branch before making changes. Preserve all existing functionality and files. Work directly on the existing repository, make actual code changes rather than only giving plans, and after every meaningful step update this handover Markdown with the new commit/branch/status, tests, limitations, and exactly what I need to do. Speak to me in Hinglish. Keep answers concise and practical. Never claim a test passed unless it was actually run. The project is AI/ML digital speech enhancement, not physical closed-loop ANC. DeepFilterNet2 is primary; do not silently switch to DFN3 or GTCRN. No hardware board has been purchased yet. First verify the current repo and the latest project state; do not assume this handover is newer than GitHub.
+You are continuing my existing AURALIS SIH 2026 project. Do NOT restart it or redesign it from scratch. Read the attached HANDOVER_AURALIS_CURRENT.md first, then inspect the latest GitHub repository and its current main branch before making changes. Preserve all existing functionality and files. Work directly on the existing repository, make actual code changes rather than only giving plans, and after every meaningful step update this handover Markdown with the new commit/branch/status, tests, limitations, and exactly what I need to do. Speak to me in Hinglish. Keep answers concise and practical. Never claim a test passed unless it was actually run. The project is AI/ML digital speech enhancement, not physical closed-loop ANC. DeepFilterNet2 (DFN2) is primary AND GTCRN must be integrated as a genuine independent backup/base model. Do not substitute DFN3. Neither model may be silently dropped. No hardware board has been purchased yet. First verify the current repo and the latest project state; do not assume this handover is newer than GitHub.
 
 ## User preferences and constraints
 - Hinglish only; direct, concise, practical.
@@ -24,8 +24,9 @@ You are continuing my existing AURALIS SIH 2026 project. Do NOT restart it or re
 - SIH 2026, PS ID SIH26052.
 - AI/ML digital speech enhancement/noise suppression for stationary, non-stationary and impulsive defence noises.
 - Target examples: gunshots, artillery, helicopter rotor, armored vehicle and emergency sirens.
-- Primary model: DeepFilterNet2 (DFN2).
-- Do not substitute DeepFilterNet3 or claim GTCRN backup is implemented.
+- Dual-model requirement: DeepFilterNet2 (DFN2) is primary; GTCRN is a required independent backup/base model.
+- Both models must have real inference paths, consistent input/output contracts, tests, and matched-case evaluation.
+- Do not substitute DeepFilterNet3. Do not claim GTCRN integration is implemented until assets, runtime and tests are verified.
 - Metrics to measure: PESQ, STOI, SNR; embedded latency/real-time factor (RTF).
 - This is NOT physical closed-loop active noise cancellation.
 
@@ -129,3 +130,32 @@ None for code work. The user has not purchased hardware. Before a future hardwar
 
 ## Update log
 - 2026-12-31: Added optional DFN2 streaming backend, bounded inference worker, sounddevice full-duplex audio bridge, graceful output drain, expanded CI Python syntax check. Syntax check passed. Native streaming remains unverified.
+
+
+## Dual-model requirement and current verified inventory (31 Dec 2026)
+The user explicitly reaffirmed that AURALIS must NOT be DFN2-only. Required strategy: DFN2 is the primary model; GTCRN is an independent base backup/fallback model. Both need real inference paths behind a common enhancement interface, model-specific preprocessing/resampling and output handling, explicit selection/fallback behaviour, tests, and matched-case evaluation. Preserve the existing DFN2 Windows GUI and streaming work. Do not replace DFN2 with GTCRN or DFN3.
+
+### Current repository inventory checked on main
+- Current tracked inference code includes src/inference/enhance_wav.py and src/inference/streaming/ with the DFN2 streaming backend, worker and duplex bridge.
+- Current tracked model benchmark runner is src/models/run_dfn2_benchmark.py.
+- Current tracked models/README.md documents DFN2 only (48 kHz, FFT 960, hop 480, ERB 32, DF bins 96, DF order 5, lookahead 2).
+- Current tracked benchmark evidence is DFN2 and RNNoise. No GTCRN adapter, GTCRN benchmark runner, GTCRN model asset, or GTCRN-specific result file appeared in the latest main tree.
+- Historical project context records earlier GTCRN benchmark work and a 16 kHz pipeline (N=512, hop=256 / 16 ms framing). Treat these as leads to recover and verify, not proof that GTCRN is currently integrated or its artifacts exist on main.
+- Do not rebuild GTCRN blindly: first inspect accessible local files, older commits and benchmark artifacts; preserve existing 90-case benchmark IDs and dataset conventions.
+
+### Next software implementation sequence
+1. Recover and inspect existing GTCRN source, checkpoints/ONNX assets, preprocessing/postprocessing code, benchmark outputs and dependency pins from accessible project history/local artifacts.
+2. Add a GTCRN inference adapter using the verified model sample rate/configuration (historical record indicates 16 kHz; confirm from actual artifacts). Normalize both model outputs to the same downstream audio contract.
+3. Introduce a model registry/common interface with explicit DFN2, GTCRN and controlled fallback selection. Keep DFN2 as default primary; make GTCRN selectable and testable.
+4. Add tests for model availability, sample-rate conversion, channel/shape handling, output length, exceptions and fallback behaviour, using fake models where heavyweight runtimes are unavailable.
+5. Run both models against the same matched benchmark case IDs; report per-noise-class PESQ/STOI/SNR and latency/RTF, documenting timing scopes. Do not compare incomparable timing scopes.
+6. Only after parity/quality/performance evidence, connect the dual-model path to desktop/streaming and later validate ARM64 hardware.
+
+### Current verified status
+- Confirmed: Windows segment-based DFN2 GUI; optional streaming worker/bridge unit tests; latest CI run #27 success.
+- Not confirmed: GTCRN working integration on current main; native DFN2 streaming runtime; live audio-device operation; embedded board deployment.
+- No hardware board purchased; dual-model software work is the immediate priority.
+
+## Update log (additional)
+- 2026-12-31: Verified latest Actions run #27 success, including streaming unit tests with fake backend and mocked audio devices.
+- 2026-12-31: Re-inspected latest main tree and confirmed tracked model/inference/benchmark paths are DFN2-centric; no GTCRN adapter/assets/results found in current tree. Updated mandatory scope to DFN2 primary + GTCRN independent backup and set recovery/verification as next task.
