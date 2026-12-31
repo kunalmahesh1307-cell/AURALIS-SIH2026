@@ -75,6 +75,11 @@ class StreamingAudioWorker:
             self.input_overruns += 1
             return False
 
+    @property
+    def pending_output_chunks(self) -> int:
+        """Number of processed chunks waiting for the audio callback."""
+        return self._output.qsize()
+
     def read_output(self, timeout: float = 0.0) -> Optional[np.ndarray]:
         """Read one processed chunk; timeout=0 keeps output callbacks non-blocking."""
         try:
