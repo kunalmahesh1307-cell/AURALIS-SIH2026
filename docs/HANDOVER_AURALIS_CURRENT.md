@@ -119,7 +119,7 @@ Changes currently on the branch:
 - src/inference/dual_model.py: common EnhancementBackend protocol, DFN2 adapter, GTCRN adapter via sherpa-onnx, sample-rate conversion, output validation, explicit selection and fallback reporting.
 - requirements-gtcrn.txt: optional sherpa-onnx runtime; normal requirements remain unchanged.
 - tests/test_dual_model.py: fake-backend tests for model selection, GTCRN fallback, explicit GTCRN primary, disabled fallback, dual failure, invalid input.
-- docs/DUAL_MODEL_ARCHITECTURE.md: setup and architecture notes.
+- docs/DUAL_MODEL_ARCHITECTURE.md: setup and architecture notes.\n- scripts/download_gtcrn_model.py: downloads the published ONNX artifact into models/gtcrn.\n- scripts/gtcrn_smoke.py: actual runtime inference smoke test using generated audio.\n- CI has a separate gtcrn-runtime job that installs sherpa-onnx, downloads the ONNX model, and runs actual inference.
 - auralis_run.py: optional --model dfn2|gtcrn and --fallback CLI switches; default DFN2 legacy path is retained.
 - auralis_app.py: model selector and fallback checkbox added to the GUI.
 - CI workflow updated to run on dual-model-integration branch.
@@ -130,7 +130,7 @@ Expected path: models/gtcrn/gtcrn_simple.onnx, or set AURALIS_GTCRN_MODEL.
 The official sherpa-onnx example uses OfflineSpeechDenoiser with OfflineSpeechDenoiserGtcrnModelConfig. GTCRN model sample rate is 16 kHz; adapter resamples input/output around the runtime.
 
 Validation still required:
-- Latest branch CI run must complete successfully; do not assume it has passed.
+- Latest branch CI (syntax/unit job and separate GTCRN runtime job) must complete successfully; do not assume it has passed.
 - Download/install the optional GTCRN model/runtime and execute a real WAV inference.
 - Run the existing DFN2 GUI baseline after the GUI selector change.
 - Evaluate both models on the same clean/noisy test set with PESQ, STOI, SNR/SI-SDR and RTF.
@@ -164,7 +164,7 @@ None for code work. The user has not purchased hardware. Before a future hardwar
 - Hubtronics SBC listings: https://hubtronics.in/development-boards/single-board-computers
 
 ## Update log
-- 2026-12-31: Added optional DFN2 streaming backend, bounded inference worker, sounddevice full-duplex audio bridge, graceful output drain, and unit tests. Latest main CI run #27 completed successfully, including streaming unit tests. Native streaming remains unverified.\n- 2026-12-31: Started dual-model implementation on branch dual-model-gtcrn-integration: common DFN2/GTCRN interface, sherpa-onnx GTCRN adapter, optional dependency, fake-backend tests, CLI and GUI model selection, fallback option. Branch CI pending verification; GTCRN real-model inference not yet run.
+- 2026-12-31: Added optional DFN2 streaming backend, bounded inference worker, sounddevice full-duplex audio bridge, graceful output drain, and unit tests. Latest main CI run #27 completed successfully, including streaming unit tests. Native streaming remains unverified.\n- 2026-12-31: Started dual-model implementation on branch dual-model-gtcrn-integration: common DFN2/GTCRN interface, sherpa-onnx GTCRN adapter, optional dependency, fake-backend tests, CLI and GUI model selection, fallback option. Branch unit-test CI passed on commit d3c134f7aa086fbcfec6f01dbc36d9c420e31198. A separate actual GTCRN runtime CI job has now been added; its latest run is pending. GTCRN runtime has not yet been confirmed.
 
 
 ## Dual-model requirement and current verified inventory (31 Dec 2026)
