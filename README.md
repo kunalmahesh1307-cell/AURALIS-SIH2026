@@ -114,16 +114,16 @@ For a WAV input, run `python auralis_run.py enhance path/to/input.wav -o results
 **Scope note:** the microphone workflow records and processes a segment before playback; it is not zero-latency streaming or a completed physical ANC system. Embedded deployment still requires board-level integration and measurements.
 
 
-## Desktop application (software-completion branch)
-
-Launch the AURALIS desktop GUI on Windows:
+## Desktop application (Windows)
+Launch the tested Windows segment-based GUI:
 
 ```powershell
-.\run_auralis.ps1
+.\\run_auralis.ps1
 ```
 
-Or double-click `run_auralis.bat`. The GUI supports WAV selection, microphone capture until Stop, DeepFilterNet2 segment enhancement, audio-device selection, and original/enhanced playback. Outputs are written to `results/auralis_run/`.
+The GUI supports WAV selection, microphone capture until Stop, DFN2 (primary) and GTCRN (backup) selection, enhancement, and playback. The user has confirmed successful GUI inference with GTCRN selected. Microphone processing is segment-based, not zero-latency streaming.
 
-**Processing boundary:** microphone audio is processed after recording stops. This is segment-based enhancement, not causal streaming, zero-latency communication, or physical acoustic ANC. DeepFilterNet2 is the active primary model. GTCRN is not exposed as a working backup until its model assets and complete inference path are present.
+## Radxa ZERO 3W / 3E deployment
+A headless ARM64 deployment path is prepared for Radxa ZERO 3W/3E (RK3566): `auralis_board.py`, `requirements-radxa.txt`, and `deploy/radxa/`. Follow [docs/RADXA_DEPLOYMENT.md](docs/RADXA_DEPLOYMENT.md). Recommended board configuration is 4 GB RAM; choose 3W for Wi-Fi or 3E for wired Gigabit Ethernet.
 
-See [QUICKSTART.md](QUICKSTART.md) and [SOFTWARE_STATUS.md](SOFTWARE_STATUS.md). The Windows desktop workflow does not establish Radxa ZERO 3W compatibility; board deployment still requires ARM64 software/audio integration and on-device measurements.
+The Radxa installation path is prepared but has not been executed on physical hardware. USB audio, ARM64 package installation, model inference, sustained thermal behaviour and on-board RTF must be confirmed on the purchased board. The existing optional real-time streaming path is DFN2-specific; GTCRN remains a segment-based backup. AURALIS is digital speech enhancement, not physical closed-loop ANC.
