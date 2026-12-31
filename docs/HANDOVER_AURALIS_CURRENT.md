@@ -119,7 +119,7 @@ Changes currently on the branch:
 - src/inference/dual_model.py: common EnhancementBackend protocol, DFN2 adapter, GTCRN adapter via sherpa-onnx, sample-rate conversion, output validation, explicit selection and fallback reporting.
 - requirements-gtcrn.txt: optional sherpa-onnx runtime; normal requirements remain unchanged.
 - tests/test_dual_model.py: fake-backend tests for model selection, GTCRN fallback, explicit GTCRN primary, disabled fallback, dual failure, invalid input.
-- docs/DUAL_MODEL_ARCHITECTURE.md: setup and architecture notes.\n- scripts/download_gtcrn_model.py: downloads the published ONNX artifact into models/gtcrn.\n- scripts/gtcrn_smoke.py: actual runtime inference smoke test using generated audio.\n- CI has a separate gtcrn-runtime job that installs sherpa-onnx, downloads the ONNX model, and runs actual inference.
+- docs/DUAL_MODEL_ARCHITECTURE.md: setup and architecture notes.\n- scripts/download_gtcrn_model.py: downloads the published ONNX artifact into models/gtcrn.\n- scripts/gtcrn_smoke.py: actual runtime inference smoke test using generated audio.\n- scripts/compare_models.py: matched DFN2/GTCRN WAV comparison with RTF and optional PESQ/STOI/SNR metrics.\n- CI has a separate gtcrn-runtime job that installs sherpa-onnx, downloads the ONNX model, and runs actual inference.
 - auralis_run.py: optional --model dfn2|gtcrn and --fallback CLI switches; default DFN2 legacy path is retained.
 - auralis_app.py: model selector and fallback checkbox added to the GUI.
 - CI workflow updated to run on dual-model-integration branch.
@@ -135,7 +135,7 @@ Validation still required:
 - Latest branch CI (syntax/unit job and separate GTCRN runtime job) must complete successfully; do not assume it has passed.
 - Download/install the optional GTCRN model/runtime and execute a real WAV inference.
 - Run the existing DFN2 GUI baseline after the GUI selector change.
-- Evaluate both models on the same clean/noisy test set with PESQ, STOI, SNR/SI-SDR and RTF.
+- Run scripts/compare_models.py across the existing 90-case set with clean references; inspect PESQ, STOI, SNR/SI-SDR and RTF results. The comparison runner is now present.
 - Verify ARM64 sherpa-onnx wheel/runtime and real audio on the selected SBC.
 The GTCRN adapter is implemented in code but must not be described as runtime-validated until the ONNX artifact and sherpa-onnx runtime have been exercised.
 
