@@ -307,3 +307,36 @@ git pull
 python auralis_app.py
 ``
 Select **GTCRN (Backup)** and run the same short WAV once. If it succeeds, the GUI should report `Enhancement complete using GTCRN`. If it fails, send only the terminal traceback. Do not rerun the 90-case suite.
+
+
+## 2026-12-31 — Radxa deployment preparation
+User confirmed the Windows GUI opened and completed enhancement with **GTCRN selected**, with no reported error. This confirms the user's GUI-level GTCRN run; it does not replace board testing.
+
+### New deployment files on `feature/dual-model-gtcrn`
+- `auralis_board.py`: headless dual-model WAV and record-then-enhance CLI. DFN2 is default; GTCRN selectable; fallback is failure-based and reports requested/actual model. Model backends are lazy-loaded to avoid loading both models into RAM at startup. CPU threads limited to 2.
+- `requirements-radxa.txt`: pinned minimal ARM64 dependencies (NumPy 1.26.4, SciPy 1.13.1, PyTorch 2.5.0, DeepFilterNet 0.5.6, GTCRN einops and dfnstream-py 0.2.1).
+- `deploy/radxa/install_debian12.sh`: ARM64 / Debian 12 installation, audio system packages, venv, runtime dependencies and official GTCRN DNS3 checkpoint download.
+- `deploy/radxa/run_board.sh`: board CLI launcher.
+- `docs/RADXA_DEPLOYMENT.md`: complete board preparation, OS, audio assumptions, commands and validation boundary.
+- Updated README, QUICKSTART, SOFTWARE_STATUS, hardware README and deployment roadmap to remove stale statements that GTCRN is unavailable or that Raspberry Pi CM5 is the target.
+- CI syntax workflow now compiles `auralis_board.py` and checks both Radxa shell scripts with `bash -n`.
+
+### Board selection
+ZERO 3W and ZERO 3E share RK3566 / Cortex-A55 compute; software path is intended to be identical. Prefer 4 GB RAM. Select 3W for onboard Wi-Fi/BT, or 3E for Gigabit Ethernet. USB audio is the assumed microphone/speaker interface. Use Radxa OS / Debian 12 64-bit, reliable 32 GB microSD, and stable 5V/2A or better supply. Exact SKU and included eMMC/header options must be checked before purchase.
+
+### Commands after flashing Radxa OS
+```bash
+git clone https://github.com/kunalmahesh1307-cell/AURALIS-SIH2026.git
+cd AURALIS-SIH2026
+git checkout feature/dual-model-gtcrn
+bash deploy/radxa/install_debian12.sh
+bash deploy/radxa/run_board.sh --help
+```
+
+### Verification status and limits
+- User-confirmed: Windows GUI launch and GTCRN-selected Enhance completed without error.
+- Previously reported offline matched dataset: 90/90 inference success for both models; DFN2 better mean quality metrics, GTCRN retained as independent backup. These are not hardware measurements.
+- CI workflow changes have been committed; check the latest GitHub Actions run before claiming pass.
+- Not run here: physical Radxa installation, ARM64 dependency resolution, USB audio, board WAV inference, sustained thermal test, or board RTF. No board is currently available.
+- The board CLI is headless and segment-based. The optional stateful streaming bridge remains DFN2-specific; GTCRN is not a causal streaming fallback. Do not claim zero-latency or on-board real-time performance.
+- Installer expects Debian/Radxa OS ARM64 and Python 3.11 or 3.12. If a dependency lacks a wheel for the selected OS/Python combination, this must be resolved on the board; do not represent that as pre-verified.
