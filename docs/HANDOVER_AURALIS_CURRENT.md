@@ -108,6 +108,41 @@ Current research supports Radxa ZERO 3E / ZERO 3W as the most compatible family 
 - Required accessories still to cost: reliable 5V power supply, microSD/eMMC storage, cooling/heatsink, USB audio input/output device if onboard audio is unsuitable, cables and enclosure.
 - Do not purchase until final compatibility and all-in cost are checked.
 
+
+## Dual-model integration update — 31 Dec 2026
+
+User requirement: AURALIS must not be DFN2-only. DFN2 is primary; GTCRN is a genuine independent backup model and must be selectable, benchmarked, and available for controlled fallback.
+
+Implementation branch: dual-model-gtcrn-integration (based on main commit 9a05160013c67b49a041208d2f7d1e879ec27d75).
+
+Changes currently on the branch:
+- src/inference/dual_model.py: common EnhancementBackend protocol, DFN2 adapter, GTCRN adapter via sherpa-onnx, sample-rate conversion, output validation, explicit selection and fallback reporting.
+- requirements-gtcrn.txt: optional sherpa-onnx runtime; normal requirements remain unchanged.
+- tests/test_dual_model.py: fake-backend tests for model selection, GTCRN fallback, explicit GTCRN primary, disabled fallback, dual failure, invalid input.
+- docs/DUAL_MODEL_ARCHITECTURE.md: setup and architecture notes.
+- auralis_run.py: optional --model dfn2|gtcrn and --fallback CLI switches; default DFN2 legacy path is retained.
+- auralis_app.py: model selector and fallback checkbox added to the GUI.
+- CI workflow updated to run on dual-model-integration branch.
+
+GTCRN artifact source:
+https://github.com/k2-fsa/sherpa-onnx/releases/download/speech-enhancement-models/gtcrn_simple.onnx
+Expected path: models/gtcrn/gtcrn_simple.onnx, or set AURALIS_GTCRN_MODEL.
+The official sherpa-onnx example uses OfflineSpeechDenoiser with OfflineSpeechDenoiserGtcrnModelConfig. GTCRN model sample rate is 16 kHz; adapter resamples input/output around the runtime.
+
+Validation still required:
+- Latest branch CI run must complete successfully; do not assume it has passed.
+- Download/install the optional GTCRN model/runtime and execute a real WAV inference.
+- Run the existing DFN2 GUI baseline after the GUI selector change.
+- Evaluate both models on the same clean/noisy test set with PESQ, STOI, SNR/SI-SDR and RTF.
+- Verify ARM64 sherpa-onnx wheel/runtime and real audio on the selected SBC.
+The GTCRN adapter is implemented in code but must not be described as runtime-validated until the ONNX artifact and sherpa-onnx runtime have been exercised.
+
+New CLI examples:
+- Existing stable path: python auralis_run.py enhance input.wav -o enhanced.wav
+- GTCRN: python auralis_run.py enhance input.wav --model gtcrn -o enhanced_gtcrn.wav
+- DFN2 with GTCRN fallback: python auralis_run.py enhance input.wav --model dfn2 --fallback -o enhanced.wav
+- Microphone segment accepts the same --model and --fallback options.
+
 ## Current next engineering task
 Before hardware purchase, improve confidence in the streaming software on the user's Windows PC without disturbing the stable GUI:
 1. Add unit tests with a fake DFN2 backend for worker queueing, chunk order, queue overflow, flush-on-stop, error propagation and repeated start/stop.
@@ -129,7 +164,7 @@ None for code work. The user has not purchased hardware. Before a future hardwar
 - Hubtronics SBC listings: https://hubtronics.in/development-boards/single-board-computers
 
 ## Update log
-- 2026-12-31: Added optional DFN2 streaming backend, bounded inference worker, sounddevice full-duplex audio bridge, graceful output drain, expanded CI Python syntax check. Syntax check passed. Native streaming remains unverified.
+- 2026-12-31: Added optional DFN2 streaming backend, bounded inference worker, sounddevice full-duplex audio bridge, graceful output drain, and unit tests. Latest main CI run #27 completed successfully, including streaming unit tests. Native streaming remains unverified.\n- 2026-12-31: Started dual-model implementation on branch dual-model-gtcrn-integration: common DFN2/GTCRN interface, sherpa-onnx GTCRN adapter, optional dependency, fake-backend tests, CLI and GUI model selection, fallback option. Branch CI pending verification; GTCRN real-model inference not yet run.
 
 
 ## Dual-model requirement and current verified inventory (31 Dec 2026)
