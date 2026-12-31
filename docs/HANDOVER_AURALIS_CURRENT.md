@@ -193,14 +193,15 @@ The user explicitly reaffirmed that AURALIS must NOT be DFN2-only. Required stra
 - CI workflow now quotes the SciPy version specifier correctly and compiles `auralis_app.py` as well as the runner, source and tests.
 - GitHub PR opened: https://github.com/kunalmahesh1307-cell/AURALIS-SIH2026/pull/4 (draft; do not merge until latest CI and review).
 - Latest known branch head at this handover edit: `977930eb7df61a26d5039c52f0798912f36c3183`.
-- CI on earlier implementation commit `a055fb1f459991c3179e995f3576443e7d1bdbf9` completed successfully, including compile and unit tests. CI for the newer GUI/workflow edits is queued/in progress and must be checked before claiming final pass.
+- CI on the GUI + workflow implementation commit `f1ffb622c56050fd50c388e741b8667dbe727676` completed successfully; the job log shows compile passed and all 14 unit tests passed.
 - Real GTCRN checkpoint execution, Windows GUI click-through, model quality comparison and end-to-end fallback on actual model failure remain unverified. User must download checkpoint and run the exact local validation command once supplied.
 
 
 ### CI result update — 31 Dec 2026
 - Latest feature branch head: `f1ffb622c56050fd50c388e741b8667dbe727676`.
 - GitHub Actions run #76 (push) and run #77 (pull request) both completed successfully.
-- Verified steps on latest commit: install NumPy + SciPy, compile `auralis_app.py`, `auralis_run.py`, `src`, and `tests`; execute `python -m unittest discover -s tests -v`.
+- Verified steps on implementation commit `f1ffb622c56050fd50c388e741b8667dbe727676`: install NumPy + SciPy, compile `auralis_app.py`, `auralis_run.py`, `src`, and `tests`; execute `python -m unittest discover -s tests -v`.
+- Job log confirms **14 tests passed** (4 dual-model router, 4 mocked sounddevice bridge, 6 streaming worker). A pre-existing `SyntaxWarning` in `src/evaluation/evaluate_dfn2.py` about an invalid `\\m` escape was non-fatal.
 - This confirms syntax and the current automated unit-test suite only. It does NOT prove real GTCRN checkpoint inference, Windows GUI runtime, audio device behaviour, speech-quality metrics or ARM64 deployment.
 - PR #4 remains open as draft: https://github.com/kunalmahesh1307-cell/AURALIS-SIH2026/pull/4. Do not merge until the local Windows smoke test and real GTCRN inference have been performed.
 
@@ -225,3 +226,5 @@ Then test once with DFN2 selected and once with GTCRN selected using the same WA
 - GTCRN uses official reference PyTorch architecture and DNS3 pretrained checkpoint, at 16 kHz. Checkpoint is external and must be downloaded locally.
 - The common router has fake-backend tests; GUI currently performs its fallback orchestration directly so it can preserve the old DFN2 processing path.
 - Still pending: real checkpoint inference, local GUI verification, objective matched-case comparison, and embedded live audio validation.
+
+- Handover-only latest commit after the verified CI run: `594f3f199be13c9e8af3e59f8cc9cdcb3c39d7ba`; it changes documentation only. Its own CI run is queued, while the immediately preceding code commit is green.
