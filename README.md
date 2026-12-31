@@ -74,7 +74,7 @@ MEMS Microphone
  Headset / Radio
 `
 
-The first proposed embedded engineering platform is Raspberry Pi Compute Module 5.
+The embedded target is a low-cost ARM64 single-board computer; Radxa ZERO 3E/3W is under evaluation. Board selection remains gated on native runtime, audio I/O and latency validation.
 
 ## Repository
 
