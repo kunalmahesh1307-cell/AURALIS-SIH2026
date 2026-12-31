@@ -129,6 +129,8 @@ https://github.com/k2-fsa/sherpa-onnx/releases/download/speech-enhancement-model
 Expected path: models/gtcrn/gtcrn_simple.onnx, or set AURALIS_GTCRN_MODEL.
 The official sherpa-onnx example uses OfflineSpeechDenoiser with OfflineSpeechDenoiserGtcrnModelConfig. GTCRN model sample rate is 16 kHz; adapter resamples input/output around the runtime.
 
+CI debug note: the first actual GTCRN runtime job installed sherpa-onnx and downloaded the 535,638-byte model successfully, then failed because scripts/gtcrn_smoke.py did not add the repository root to sys.path (ModuleNotFoundError: src). Fixed in commit 65e127c61512847e3954ece60fdd910191ed6a43; rerun pending.
+
 Validation still required:
 - Latest branch CI (syntax/unit job and separate GTCRN runtime job) must complete successfully; do not assume it has passed.
 - Download/install the optional GTCRN model/runtime and execute a real WAV inference.
