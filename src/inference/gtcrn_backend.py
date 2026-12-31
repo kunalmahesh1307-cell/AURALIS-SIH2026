@@ -63,12 +63,18 @@ class GTCRNBackend:
 
         torch = self._torch
         waveform = torch.from_numpy(audio).to(self.device)
-        spectrum = torch.stft(
+        # GTCRN's reference network consumes a real/imaginary pair, while
+        # torch.istft requires a complex tensor. Convert explicitly at both
+        # boundaries; passing the real-pair tensor straight to istft raises
+        # "istft requires a complex-valued input tensor".
+        spectrum_complex = torch.stft(
             waveform, n_fft=512, hop_length=256, win_length=512,
-            window=self.window, return_complex=False, pad_mode="constant",
+            window=self.window, return_complex=True, pad_mode="constant",
         )
+        spectrum_ri = torch.view_as_real(spectrum_complex).contiguous()
         with torch.no_grad():
-            enhanced_spectrum = self.model(spectrum.unsqueeze(0))[0]
+            enhanced_ri = self.model(spectrum_ri.unsqueeze(0))[0].contiguous()
+            enhanced_spectrum = torch.view_as_complex(enhanced_ri)
             enhanced = torch.istft(
                 enhanced_spectrum, n_fft=512, hop_length=256, win_length=512,
                 window=self.window, length=audio.shape[0],
