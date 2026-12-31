@@ -16,7 +16,7 @@ class DFN2Backend:
             raise RuntimeError("DFN2 requires the existing DeepFilterNet environment.") from exc
         self._torch = torch
         self.device = device
-        self.model, _, self.suffix = init_df("DeepFilterNet2")
+        self.model, self.state, self.suffix = init_df("DeepFilterNet2")
         self.model.eval()
         if device:
             self.model.to(torch.device(device))
@@ -32,14 +32,13 @@ class DFN2Backend:
         if audio.ndim != 1 or audio.size == 0 or not np.isfinite(audio).all():
             raise ValueError("DFN2 accepts non-empty finite mono float32 audio.")
         from df.enhance import enhance
-        _, state, _ = __import__("df.enhance", fromlist=["init_df"]).init_df("DeepFilterNet2")
         try:
-            state = state.to(self._device)
+            self.state = self.state.to(self._device)
         except AttributeError:
             pass
         waveform = self._torch.from_numpy(audio).unsqueeze(0).to(self._device)
         with self._torch.no_grad():
-            output = enhance(self.model, state, waveform, pad=True)
+            output = enhance(self.model, self.state, waveform, pad=True)
         result = output.detach().cpu().numpy().squeeze().astype(np.float32, copy=False)
         if result.ndim != 1 or not np.isfinite(result).all():
             raise RuntimeError("DFN2 produced an invalid output waveform.")
