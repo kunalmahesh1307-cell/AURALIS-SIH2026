@@ -26,6 +26,7 @@ The upstream `outspeed-ai/dfnstream-py` 0.2.1 source was inspected directly:
 - The package source includes explicit `DeepFilterNet2_onnx.tar.gz` and `DeepFilterNet2_onnx_ll.tar.gz` model archives.
 - The Python wrapper accepts a custom `model_path`, and its C API loads that archive. This provides a concrete DFN2-specific integration route, rather than an assumed compatibility claim.
 - AURALIS now has an isolated adapter at `src/inference/streaming/dfn2_backend.py` that explicitly selects `DeepFilterNet2_onnx.tar.gz`, checks for mono finite float32 audio, exposes arbitrary chunk processing and finalization, and verifies the runtime sample rate.
+- A bounded worker at `src/inference/streaming/audio_worker.py` now owns runtime initialization, inference, queueing, finalization, and cleanup off the audio callback thread. Input/output queues have fixed capacities and overrun counters.
 - Optional dependency pin is in `requirements-streaming.txt`; the existing Windows `requirements.txt` is unchanged.
 
 This is an implementation integration point, not yet a verified runtime result. The package's native ARM64 library/model archive must still be installed and exercised on the target Linux image. The DFN2 ONNX streaming archive is an upstream converted asset, not the same file as the project's PyTorch checkpoint; output parity and quality against the existing DFN2 segment baseline must be measured before claiming equivalent quality.
@@ -56,4 +57,4 @@ This is an implementation integration point, not yet a verified runtime result. 
 
 ## Current status
 
-DFN2 adapter and optional dependency pin are committed. The Windows segment-based desktop workflow remains unchanged. Native runtime execution, audio I/O worker, GUI integration, and Radxa deployment are not yet validated.
+DFN2 adapter and optional dependency pin are committed. The Windows segment-based desktop workflow remains unchanged. Native runtime execution on Linux ARM64, sounddevice/ALSA device integration, GUI integration, and Radxa deployment are not yet validated. The worker/backend modules are committed but have not been run against the native package in this environment.
