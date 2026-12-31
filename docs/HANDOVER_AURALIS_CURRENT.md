@@ -183,3 +183,15 @@ The user explicitly reaffirmed that AURALIS must NOT be DFN2-only. Required stra
 - Status: code has been authored but has NOT yet been run locally or in CI at the time of this update. Do not describe GTCRN as runtime-verified. A real checkpoint is not included and real WAV inference is still a gate.
 - External GTCRN reference: https://github.com/Xiaobin-Rong/gtcrn/blob/main/infer.py
 - External GTCRN license: https://github.com/Xiaobin-Rong/gtcrn/blob/main/LICENSE
+
+
+### Additional implementation progress (31 Dec 2026, evening)
+- Added `DFN2Backend` so the existing DeepFilterNet2 model can use the common adapter contract without reloading its model on each segment.
+- Updated the Windows desktop GUI with a model selector: **DFN2 (Primary)** and **GTCRN (Backup)**. DFN2 remains the default and its existing processing function remains the normal primary path. If the selected model fails, the GUI attempts the other model; GTCRN requires its checkpoint.
+- Added PowerShell setup commands to `QUICKSTART.md` for installing `requirements-gtcrn.txt` and downloading the official DNS3 checkpoint to `models/checkpoints/model_trained_on_dns3.tar`.
+- Updated `models/README.md` with GTCRN's 16 kHz mono / 512 FFT / 256 hop settings and license attribution.
+- CI workflow now quotes the SciPy version specifier correctly and compiles `auralis_app.py` as well as the runner, source and tests.
+- GitHub PR opened: https://github.com/kunalmahesh1307-cell/AURALIS-SIH2026/pull/4 (draft; do not merge until latest CI and review).
+- Latest known branch head at this handover edit: `977930eb7df61a26d5039c52f0798912f36c3183`.
+- CI on earlier implementation commit `a055fb1f459991c3179e995f3576443e7d1bdbf9` completed successfully, including compile and unit tests. CI for the newer GUI/workflow edits is queued/in progress and must be checked before claiming final pass.
+- Real GTCRN checkpoint execution, Windows GUI click-through, model quality comparison and end-to-end fallback on actual model failure remain unverified. User must download checkpoint and run the exact local validation command once supplied.
