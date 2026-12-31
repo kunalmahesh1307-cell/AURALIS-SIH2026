@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import collections
 import threading
+import time
 from typing import Optional, Union
 
 import numpy as np
@@ -47,6 +48,7 @@ class SoundDeviceDuplex:
         self.output_callback_underflows = 0
         self.callback_status_events = 0
         self._stream = None
+        self._accept_input = threading.Event()
         self._sounddevice = None
 
     @staticmethod
@@ -63,7 +65,7 @@ class SoundDeviceDuplex:
         # Keep this callback non-blocking: never run inference or wait on a queue.
         if status:
             self.callback_status_events += 1
-        if not self.worker.submit(indata[:, 0]):
+        if self._accept_input.is_set() and not self.worker.submit(indata[:, 0]):
             self.input_callback_overflows += 1
 
         outdata.fill(0.0)
@@ -116,6 +118,7 @@ class SoundDeviceDuplex:
         )
 
         self.worker.start()
+        self._accept_input.set()
         try:
             self._stream = sd.Stream(
                 samplerate=SAMPLE_RATE,
@@ -138,16 +141,27 @@ class SoundDeviceDuplex:
             raise
 
     def stop(self) -> None:
-        """Stop hardware I/O, flush/close inference, and release PortAudio."""
-        stream, self._stream = self._stream, None
+        """Stop capture, flush inference while playback remains active, then close I/O."""
+        stream = self._stream
+        self._accept_input.clear()
         try:
+            # Keep the output callback alive while the worker drains input and
+            # publishes DFN2's delayed tail, so the final samples can be played.
+            self.worker.stop()
             if stream is not None:
-                stream.stop()
+                deadline = time.monotonic() + 3.0
+                while time.monotonic() < deadline:
+                    with self._pending_lock:
+                        local_pending = bool(self._pending)
+                    if not local_pending and self.worker.pending_output_chunks == 0:
+                        break
+                    time.sleep(0.01)
         finally:
-            try:
-                self.worker.stop()
-            finally:
-                if stream is not None:
+            self._stream = None
+            if stream is not None:
+                try:
+                    stream.stop()
+                finally:
                     stream.close()
 
     def stats(self) -> dict:
