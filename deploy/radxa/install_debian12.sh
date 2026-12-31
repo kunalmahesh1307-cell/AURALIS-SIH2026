@@ -16,7 +16,7 @@ fi
 
 sudo apt-get update
 sudo apt-get install -y python3 python3-venv python3-pip python3-dev build-essential \
-  libportaudio2 portaudio19-dev libasound2-dev libsndfile1 ffmpeg git
+  libportaudio2 portaudio19-dev libasound2-dev libsndfile1 ffmpeg git curl
 
 PYTHON_BIN="$(command -v python3)"
 PY_MINOR="$($PYTHON_BIN -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')"
