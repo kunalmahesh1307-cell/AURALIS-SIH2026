@@ -23,13 +23,26 @@ def build_enhancer():
     from src.inference.gtcrn_backend import GTCRNBackend
     from src.inference.model_router import DualModelEnhancer
 
+    class LazyBackend:
+        def __init__(self, factory, sample_rate):
+            self.factory = factory
+            self.sample_rate = sample_rate
+            self.instance = None
+
+        def enhance(self, samples, sample_rate):
+            if self.instance is None:
+                self.instance = self.factory()
+            return self.instance.enhance(samples, sample_rate)
+
     if not CHECKPOINT.is_file():
         raise FileNotFoundError(
             f"GTCRN checkpoint missing: {CHECKPOINT}. Run deploy/radxa/install_debian12.sh."
         )
+    import torch
+    torch.set_num_threads(2)
     return DualModelEnhancer(
-        dfn2_backend=DFN2Backend(device="cpu"),
-        gtcrn_backend=GTCRNBackend(CHECKPOINT, device="cpu"),
+        dfn2_backend=LazyBackend(lambda: DFN2Backend(device="cpu"), DFN2Backend.sample_rate),
+        gtcrn_backend=LazyBackend(lambda: GTCRNBackend(CHECKPOINT, device="cpu"), GTCRNBackend.sample_rate),
     )
 
 
