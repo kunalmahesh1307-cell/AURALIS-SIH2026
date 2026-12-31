@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """AURALIS desktop GUI: DFN2 WAV and microphone-segment enhancement."""
 from __future__ import annotations
-import threading, time, traceback
+import threading, time, traceback, sys
 from pathlib import Path
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
@@ -132,6 +132,7 @@ class AuralisApp:
                 self.root.after(0,lambda p=result:self.enhance_complete(p))
             except Exception as e:
                 detail=traceback.format_exc()
+                print(detail, file=sys.stderr, flush=True)
                 self.root.after(0,lambda err=str(e),trace=detail:self.enhance_failed(err,trace))
         threading.Thread(target=worker,daemon=True).start()
 
