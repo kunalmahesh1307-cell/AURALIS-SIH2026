@@ -1,0 +1,10 @@
+# Radxa ZERO 3W/3E (RK3566, Linux ARM64, Debian 12, Python 3.11)
+# CPU-only inference; keep evaluation/desktop-only packages off the board.
+numpy==1.26.4
+scipy==1.13.1
+soundfile
+sounddevice
+torch==2.5.0
+einops>=0.7
+DeepFilterNet==0.5.6
+dfnstream-py==0.2.1
