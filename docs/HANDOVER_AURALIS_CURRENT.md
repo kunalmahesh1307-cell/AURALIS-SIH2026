@@ -252,3 +252,36 @@ Read summary fields from:
 3. `results/quality_evaluation/matched_quality_results.json`
 
 Report total/success/failure counts, aggregate RTF, metric improvement means, per-class/SNR counts and failures. Then audit case-ID parity and signal alignment before deciding whether to rerun any case. Do not rerun 90 cases or overwrite existing result files until these existing outputs are examined.
+
+## 90-case dual-model benchmark results — 31 Dec 2026
+
+User supplied the PowerShell output from the existing result JSON files. No inference was rerun for this review.
+
+### Existing benchmark execution
+- DFN2: 90/90 successful, 0 failed. Aggregate RTF 0.1086349; mean per-case RTF 0.1109393; total processing 68.4400 s for 630.0006 s audio.
+- GTCRN: 90/90 successful, 0 failed. The first and last records both report per-case pipeline RTF approximately 0.0486. The displayed JSON summary did not include an aggregate GTCRN RTF, so do not state a full-set aggregate value.
+- Matched quality evaluation: 90 matched cases, 90 successful, 0 failed.
+- Dataset: 10 clean speech files × 3 noise classes (stationary, non-stationary, impulsive) × 3 SNR levels (+5, 0, -5 dB) = 90 mixtures.
+
+### Mean matched quality improvements
+| Metric | DFN2 | GTCRN |
+| SNR improvement | +12.4529 dB | +10.5292 dB |
+| SI-SDR improvement | +13.7386 dB | +11.9180 dB |
+| STOI improvement | +0.06789 | +0.03981 |
+| PESQ improvement | +0.92588 | +0.71967 |
+
+DFN2 leads GTCRN on all four mean quality-improvement metrics in this existing matched evaluation. GTCRN is a viable independent backup inference path and has lower per-case RTF in the shown records. Keep DFN2 as default primary and GTCRN as selectable backup; do not silently switch or drop either model.
+
+### Important scope note
+The matched evaluator truncates signals to the shortest length and does not search for time shifts. Results are the project's existing controlled offline benchmark evidence, not a claim of end-to-end live microphone latency, embedded real-time performance, or hardware deployment. Do not rerun the 90-case inference suite merely to repeat these results.
+
+### GitHub state checked
+- Latest `main`: `9a05160013c67b49a041208d2f7d1e879ec27d75`.
+- Active feature branch `feature/dual-model-gtcrn`: `decdc7aaeae36bb1964303aaf8895c8edff40156`.
+- Open draft PR #4: `feature/dual-model-gtcrn` → `main`.
+- Open draft PR #3: `dual-model-gtcrn-integration` → `main`.
+- Open PR #1: `software-freeze` → `main`.
+- No changes have been made to `main`.
+
+### Completion focus (avoid unnecessary revalidation)
+The existing 90-case model inference and matched quality evaluation are complete according to the supplied result files. Do not ask the user to rerun them. Remaining work should focus only on consolidating one working dual-model implementation into the existing Windows app, preserving DFN2 default + independent GTCRN selection/fallback, resolving the known GTCRN streaming adapter incompatibility if that path is actually used, updating the launcher/Quick Start, and producing the final software handover. Hardware purchase/deployment is out of scope until a board is selected.
