@@ -54,4 +54,4 @@ The script saves separate enhanced WAVs and a JSON report with processing time, 
 
 ## Validation gates
 
-The model-selection and fallback policy can be unit-tested without neural runtimes. Actual GTCRN inference requires the optional sherpa-onnx package and model artifact. ARM64 deployment, true live streaming, and objective quality parity are separate validation gates and are not claimed complete.
+The model-selection and fallback policy unit tests pass. Actual GTCRN ONNX inference smoke test also passed on Ubuntu x86_64 in GitHub Actions using sherpa-onnx 2.0.4 and the downloaded model. Windows and ARM64 deployment still require separate validation. ARM64 deployment, true live streaming, and objective quality parity are separate validation gates and are not claimed complete.
