@@ -228,3 +228,27 @@ Then test once with DFN2 selected and once with GTCRN selected using the same WA
 - Handover-only latest commit after the verified CI run: `594f3f199be13c9e8af3e59f8cc9cdcb3c39d7ba`; it changes documentation only. Its own CI run is queued, while the immediately preceding code commit is green.
 
 - Added `setup_gtcrn.ps1` to install optional dependencies into `.venv` when present (otherwise active Python) and download/size-check the official DNS3 checkpoint. This script is authored but not yet executed on the user's Windows PC.
+
+## Local Windows benchmark artifacts preserved — 31 Dec 2026 evening
+
+User supplied the complete PowerShell output from the local backup and review commands.
+- Active local branch at time of capture: `feature/dual-model-gtcrn` (NOT `dual-model-gtcrn-integration`). Do not switch branches yet; preserve this worktree.
+- Local changes remain: modified `RUN_AURALIS.bat`; untracked `benchmark_review.txt`, `gtcrn_review2.txt`, `models/checkpoints/`, `results/benchmark_gtcrn/`, `results/model_comparison/`, `results/quality_evaluation/`, `src/models/benchmark_gtcrn.py`, `src/models/evaluate_dfn2_quality.py`, `src/models/test_gtcrn_streaming.py`.
+- Backup destination: `C:\\Users\\kunal\\AURALIS_LOCAL_BACKUP_20261231`.
+- Robocopy completed for the results tree: 31 directories, 370 files, 164.06 MB copied, 0 failed. Checkpoint copy completed: `model_trained_on_dns3.tar`, 579,819 bytes, 0 failed.
+- The backup commands copied `RUN_AURALIS.bat`, both review notes and all three added Python scripts; no copy error appears in the supplied output.
+- Existing results inventory includes DFN2 outputs under `results/benchmark_dfn2/`, GTCRN outputs under `results/benchmark_gtcrn/`, matched evaluation JSON/CSV under `results/quality_evaluation/`, and historical DFN2/RNNoise evaluation reports. File presence does NOT establish that all 90 cases succeeded or that metrics are valid.
+
+### Code review observations from supplied local source
+- `src/models/benchmark_gtcrn.py` is a separate frame-by-frame GTCRN streaming ONNX benchmark using 16 kHz, FFT 512, hop 256 and recurrent ONNX caches. It expects `third_party/gtcrn/stream/onnx_models/gtcrn_simple.onnx` with inputs `mix`, `conv_cache`, `tra_cache`, `inter_cache`. This is distinct from the sherpa-onnx model downloaded by `scripts/download_gtcrn_model.py` to `models/gtcrn/gtcrn_simple.onnx`; do not assume the two ONNX artifacts are interchangeable.
+- The local matched-quality evaluator explicitly documents truncation to the shortest signal and no time-shift search. Its results are exploratory until alignment and clean/noisy/output pairing are validated.
+- The DFN2 benchmark runner expects exactly 48 kHz input and reads the shared 90-case metadata. It initializes a fresh DF state for each independent case; preserve the existing runner/results until audited.
+- The pasted terminal output contains the scripts and file-copy inventory, but not the contents of `gtcrn_inference_results.json` or `matched_quality_results.json`; aggregate success counts and metrics remain unknown.
+
+### Next action (no branch switch / no rerun yet)
+Read summary fields from:
+1. `results/benchmark_dfn2/metadata/dfn2_inference_results.json`
+2. `results/benchmark_gtcrn/metadata/gtcrn_inference_results.json`
+3. `results/quality_evaluation/matched_quality_results.json`
+
+Report total/success/failure counts, aggregate RTF, metric improvement means, per-class/SNR counts and failures. Then audit case-ID parity and signal alignment before deciding whether to rerun any case. Do not rerun 90 cases or overwrite existing result files until these existing outputs are examined.
