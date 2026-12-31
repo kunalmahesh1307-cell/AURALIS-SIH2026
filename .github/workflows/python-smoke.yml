@@ -2,7 +2,7 @@ name: Python syntax smoke check
 
 on:
   push:
-    branches: [main, software-freeze, auralis-software-completion]
+    branches: [main, software-freeze, auralis-software-completion, feature/dual-model-gtcrn]
   pull_request:
     branches: [main]
 
@@ -15,8 +15,10 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install lightweight test dependency
-        run: python -m pip install numpy==1.26.4
+        run: python -m pip install numpy==1.26.4 'scipy>=1.10'
       - name: Compile portable runner and source
-        run: python -m compileall -q auralis_run.py src tests
-      - name: Run streaming unit tests with fake backend and mocked audio devices
+        run: python -m compileall -q auralis_app.py auralis_run.py auralis_board.py src tests
+      - name: Validate Radxa shell scripts
+        run: bash -n deploy/radxa/install_debian12.sh deploy/radxa/run_board.sh
+      - name: Run unit tests with fake backends and mocked audio devices
         run: python -m unittest discover -s tests -v

@@ -17,6 +17,7 @@ class AuralisApp:
         root.title("AURALIS | AI Speech Enhancement")
         root.geometry("920x690"); root.minsize(780,580); root.configure(bg="#0b1220")
         self.input_path=None; self.output_path=None; self.record_stream=None
+        self.model_choice=tk.StringVar(value="DFN2 (Primary)")
         self.record_blocks=[]; self.record_lock=threading.Lock()
         self.recording=False; self.processing=False
         self.input_devices={"System default":None}; self.output_devices={"System default":None}
@@ -37,7 +38,7 @@ class AuralisApp:
         tk.Label(head,text="AURALIS",bg="#111b2e",fg="white",font=("Segoe UI",27,"bold")).pack(anchor="w")
         tk.Label(head,text="AI-BASED DIGITAL SPEECH ENHANCEMENT",bg="#111b2e",fg="#80aaff",font=("Segoe UI",11,"bold")).pack(anchor="w")
         body=tk.Frame(self.root,bg="#0b1220",padx=24,pady=18); body.pack(fill="both",expand=True)
-        tk.Label(body,text="PRIMARY MODEL: DeepFilterNet2",bg="#162238",fg="#dbe7ff",font=("Segoe UI",12,"bold"),padx=14,pady=12).pack(fill="x")
+        tk.Label(body,text="DUAL-MODEL SPEECH ENHANCEMENT",bg="#162238",fg="#dbe7ff",font=("Segoe UI",12,"bold"),padx=14,pady=12).pack(fill="x")
         devices=tk.LabelFrame(body,text="Audio devices",bg="#0b1220",fg="#9dbaff",padx=12,pady=10); devices.pack(fill="x",pady=14)
         tk.Label(devices,text="Microphone",bg="#0b1220",fg="#dbe7ff").grid(row=0,column=0,sticky="w")
         self.in_combo=ttk.Combobox(devices,textvariable=self.input_choice,state="readonly",width=48); self.in_combo.grid(row=0,column=1,padx=8,pady=4,sticky="ew")
@@ -51,7 +52,9 @@ class AuralisApp:
         self.stop_btn=ttk.Button(source,text="Stop & use recording",command=self.stop_recording,state="disabled"); self.stop_btn.pack(side="left")
         tk.Label(source,textvariable=self.source_text,bg="#0b1220",fg="#c5d3ec",wraplength=800,justify="left").pack(anchor="w",pady=(12,0))
         actions=tk.Frame(body,bg="#0b1220"); actions.pack(fill="x",pady=15)
-        self.enhance_btn=ttk.Button(actions,text="ENHANCE WITH DFN2",command=self.enhance); self.enhance_btn.pack(side="left")
+        ttk.Label(actions,text="Model:",background="#0b1220",foreground="#dbe7ff").pack(side="left",padx=(0,6))
+        self.model_combo=ttk.Combobox(actions,textvariable=self.model_choice,state="readonly",values=["DFN2 (Primary)","GTCRN (Backup)"],width=20); self.model_combo.pack(side="left",padx=(0,10))
+        self.enhance_btn=ttk.Button(actions,text="ENHANCE",command=self.enhance); self.enhance_btn.pack(side="left")
         self.play_in_btn=ttk.Button(actions,text="Play original",command=lambda:self.play(self.input_path),state="disabled"); self.play_in_btn.pack(side="left",padx=8)
         self.play_out_btn=ttk.Button(actions,text="Play enhanced",command=lambda:self.play(self.output_path),state="disabled"); self.play_out_btn.pack(side="left")
         result=tk.LabelFrame(body,text="Output",bg="#0b1220",fg="#9dbaff",padx=12,pady=10); result.pack(fill="x",pady=8)
@@ -111,7 +114,7 @@ class AuralisApp:
             sf.write(str(self.input_path),np.clip(audio,-1,1),self.capture_rate,subtype="PCM_16")
             self.source_text.set(f"{self.input_path} ({len(audio)/self.capture_rate:.1f} seconds)")
             self.play_in_btn.configure(state="normal"); self.enhance_btn.configure(state="normal"); self.stop_btn.configure(state="disabled")
-            self.status.set("Recording saved. Press Enhance with DFN2.")
+            self.status.set("Recording saved. Select DFN2 or GTCRN, then press Enhance.")
         except Exception as e:
             self.stop_btn.configure(state="disabled"); self.enhance_btn.configure(state="normal")
             self.status.set(f"Recording save failed: {e}"); messagebox.showerror("Recording error",str(e))
@@ -122,25 +125,60 @@ class AuralisApp:
             messagebox.showwarning("Input required","Choose a WAV file or record microphone audio first."); return
         self.processing=True; self.enhance_btn.configure(state="disabled")
         self.play_in_btn.configure(state="disabled"); self.play_out_btn.configure(state="disabled")
-        self.progress.start(12); self.status.set("Loading DeepFilterNet2 and enhancing audio. First model load may take longer.")
+        selected=self.model_choice.get()
+        self.progress.start(12); self.status.set(f"Loading {selected} and enhancing audio. First model load may take longer.")
         source=self.input_path; stamp=time.strftime("%Y%m%d_%H%M%S")
-        output=RESULTS/f"{source.stem}_auralis_dfn2_{stamp}.wav"
+        output=RESULTS/f"{source.stem}_auralis_{'gtcrn' if selected.startswith('GTCRN') else 'dfn2'}_{stamp}.wav"
+        checkpoint=Path(__file__).resolve().parent/"models"/"checkpoints"/"model_trained_on_dns3.tar"
+        def run_gtcrn():
+            from src.inference.gtcrn_backend import GTCRNBackend
+            from scipy.signal import resample_poly
+            from math import gcd
+            audio,rate=sf.read(str(source),dtype="float32",always_2d=False)
+            if audio.ndim>1: audio=audio.mean(axis=1)
+            audio=np.asarray(audio,dtype=np.float32)
+            if rate!=16000:
+                g=gcd(int(rate),16000); audio16=resample_poly(audio,16000//g,int(rate)//g).astype(np.float32)
+            else: audio16=audio
+            enhanced16=GTCRNBackend(checkpoint).enhance(audio16,16000)
+            if rate!=16000:
+                g=gcd(16000,int(rate)); enhanced=resample_poly(enhanced16,int(rate)//g,16000//g).astype(np.float32)
+                enhanced=enhanced[:len(audio)]
+                if len(enhanced)<len(audio): enhanced=np.pad(enhanced,(0,len(audio)-len(enhanced)))
+            else: enhanced=enhanced16
+            sf.write(str(output),np.clip(enhanced,-1,1),int(rate),subtype="PCM_16")
+            return output
         def worker():
+            used_model="DFN2"
             try:
-                model,state,_=init_df("DeepFilterNet2")
-                result=process_wav(source,output,model,state)
-                self.root.after(0,lambda p=result:self.enhance_complete(p))
+                if selected.startswith("GTCRN"):
+                    try:
+                        result=run_gtcrn(); used_model="GTCRN"
+                    except Exception as gt_error:
+                        print(f"[AURALIS] GTCRN unavailable/failed; falling back to DFN2: {gt_error}",file=sys.stderr,flush=True)
+                        model,state,_=init_df("DeepFilterNet2")
+                        result=process_wav(source,output,model,state); used_model="DFN2 (fallback)"
+                else:
+                    try:
+                        model,state,_=init_df("DeepFilterNet2")
+                        result=process_wav(source,output,model,state)
+                    except Exception as dfn_error:
+                        try:
+                            result=run_gtcrn(); used_model="GTCRN (fallback)"
+                        except Exception as gt_error:
+                            raise RuntimeError(f"DFN2 failed: {dfn_error}; GTCRN fallback failed: {gt_error}") from dfn_error
+                self.root.after(0,lambda p=result,m=used_model:self.enhance_complete(p,m))
             except Exception as e:
                 detail=traceback.format_exc()
                 print(detail, file=sys.stderr, flush=True)
                 self.root.after(0,lambda err=str(e),trace=detail:self.enhance_failed(err,trace))
         threading.Thread(target=worker,daemon=True).start()
 
-    def enhance_complete(self,path):
+    def enhance_complete(self,path,model_name="DFN2"):
         self.processing=False; self.progress.stop(); self.output_path=path
         self.result_text.set(str(path)); self.play_in_btn.configure(state="normal")
         self.play_out_btn.configure(state="normal"); self.enhance_btn.configure(state="normal")
-        self.status.set("Enhancement complete. Play and compare original with enhanced audio.")
+        self.status.set(f"Enhancement complete using {model_name}. Play and compare original with enhanced audio.")
 
     def enhance_failed(self,error,detail):
         self.processing=False; self.progress.stop(); self.enhance_btn.configure(state="normal")
