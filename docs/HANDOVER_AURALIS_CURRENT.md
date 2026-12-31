@@ -285,3 +285,25 @@ The matched evaluator truncates signals to the shortest length and does not sear
 
 ### Completion focus (avoid unnecessary revalidation)
 The existing 90-case model inference and matched quality evaluation are complete according to the supplied result files. Do not ask the user to rerun them. Remaining work should focus only on consolidating one working dual-model implementation into the existing Windows app, preserving DFN2 default + independent GTCRN selection/fallback, resolving the known GTCRN streaming adapter incompatibility if that path is actually used, updating the launcher/Quick Start, and producing the final software handover. Hardware purchase/deployment is out of scope until a board is selected.
+
+## GTCRN inference fix — 31 Dec 2026
+
+Implemented directly on `feature/dual-model-gtcrn`:
+- Fixed the confirmed GTCRN PyTorch adapter failure where `torch.stft(return_complex=False)` produced a real/imaginary tensor that was passed directly to `torch.istft`.
+- Backend now obtains a complex STFT, converts it to the real/imaginary pair required by the official GTCRN network with `torch.view_as_real`, then converts the network output back with `torch.view_as_complex` before `torch.istft`.
+- Preserves the official GTCRN 16 kHz / FFT 512 / hop 256 model interface, checkpoint format, DFN2 path, GUI selection and failure-based fallback.
+- Updated Quick Start opening description to state the dual-model architecture.
+
+Commits:
+- Code fix: `8bcf2b7e8d68cbf231aa44d1371579f4287f1f0e`
+- Quick Start: `eff542919741cfe8cc21e98752f1217a459a4961`
+
+No local Windows inference or GUI run was performed by the assistant. GitHub Actions should compile and run the existing unit tests for this push; check the workflow result before treating CI as passed. The user's previously supplied Windows log contains one actual ISTFT failure; this code change directly addresses that specific exception, but it is not yet re-verified on the user's machine.
+
+### User's only immediate action
+From the existing local `feature/dual-model-gtcrn` worktree (after preserving the untracked benchmark files as already backed up):
+```powershell
+git pull
+python auralis_app.py
+``
+Select **GTCRN (Backup)** and run the same short WAV once. If it succeeds, the GUI should report `Enhancement complete using GTCRN`. If it fails, send only the terminal traceback. Do not rerun the 90-case suite.
