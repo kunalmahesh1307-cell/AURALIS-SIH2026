@@ -314,7 +314,7 @@ User confirmed the Windows GUI opened and completed enhancement with **GTCRN sel
 
 ### New deployment files on `feature/dual-model-gtcrn`
 - `auralis_board.py`: headless dual-model WAV and record-then-enhance CLI. DFN2 is default; GTCRN selectable; fallback is failure-based and reports requested/actual model. Model backends are lazy-loaded to avoid loading both models into RAM at startup. CPU threads limited to 2.
-- `requirements-radxa.txt`: pinned minimal ARM64 dependencies (NumPy 1.26.4, SciPy 1.13.1, PyTorch 2.5.0, DeepFilterNet 0.5.6, GTCRN einops and dfnstream-py 0.2.1).
+- `requirements-radxa.txt`: pinned minimal ARM64 dependencies (NumPy 1.26.4, SciPy 1.13.1, PyTorch 2.5.0, GTCRN einops and dfnstream-py 0.2.1).
 - `deploy/radxa/install_debian12.sh`: ARM64 / Debian 12 installation, audio system packages, venv, runtime dependencies and official GTCRN DNS3 checkpoint download.
 - `deploy/radxa/run_board.sh`: board CLI launcher.
 - `docs/RADXA_DEPLOYMENT.md`: complete board preparation, OS, audio assumptions, commands and validation boundary.
