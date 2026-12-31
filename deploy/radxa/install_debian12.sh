@@ -20,8 +20,8 @@ sudo apt-get install -y python3 python3-venv python3-pip python3-dev build-essen
 
 PYTHON_BIN="$(command -v python3)"
 PY_MINOR="$($PYTHON_BIN -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')"
-if [[ "$PY_MINOR" != "3.11" && "$PY_MINOR" != "3.12" ]]; then
-  echo "ERROR: Use Python 3.11 or 3.12 on the board; detected $PY_MINOR." >&2
+if [[ "$PY_MINOR" != "3.11" ]]; then
+  echo "ERROR: Use Python 3.11 on Debian 12 for the pinned ARM64 wheels; detected $PY_MINOR." >&2
   exit 3
 fi
 
