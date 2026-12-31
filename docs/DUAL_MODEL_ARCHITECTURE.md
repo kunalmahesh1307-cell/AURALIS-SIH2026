@@ -52,6 +52,10 @@ python scripts/compare_models.py noisy.wav --clean clean_reference.wav
 
 The script saves separate enhanced WAVs and a JSON report with processing time, RTF, SNR and optional PESQ/STOI (when pystoi and pesq are installed). The clean reference must be time-aligned with the noisy mixture. Without --clean, it still reports per-model inference time and RTF.
 
+## Streaming boundary
+
+The GTCRN backend currently uses sherpa-onnx OfflineSpeechDenoiser for complete WAV/microphone segments. It is not yet wired into the existing causal streaming worker. The official GTCRN project publishes a separate stateful streaming ONNX graph with convolution/TRA/inter-RNN caches; integrating that graph requires its own frame/STFT overlap-add adapter and state-reset/flush tests. Do not claim GTCRN live streaming until that work is completed.
+
 ## Validation gates
 
 The model-selection and fallback policy unit tests pass. Actual GTCRN ONNX inference smoke test also passed on Ubuntu x86_64 in GitHub Actions using sherpa-onnx 2.0.4 and the downloaded model. Windows and ARM64 deployment still require separate validation. ARM64 deployment, true live streaming, and objective quality parity are separate validation gates and are not claimed complete.
