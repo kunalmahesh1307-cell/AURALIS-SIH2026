@@ -18,9 +18,22 @@ The audio callback must only copy samples into/out of bounded queues. Model infe
 
 ## Runtime decision
 
+### Compatibility investigation result (2026-12-31)
+
+The upstream `outspeed-ai/dfnstream-py` 0.2.1 source was inspected directly:
+
+- Its low-level C-API streaming class defaults to `DeepFilterNet3_ll_onnx.tar.gz`; AURALIS must never use that default.
+- The package source includes explicit `DeepFilterNet2_onnx.tar.gz` and `DeepFilterNet2_onnx_ll.tar.gz` model archives.
+- The Python wrapper accepts a custom `model_path`, and its C API loads that archive. This provides a concrete DFN2-specific integration route, rather than an assumed compatibility claim.
+- AURALIS now has an isolated adapter at `src/inference/streaming/dfn2_backend.py` that explicitly selects `DeepFilterNet2_onnx.tar.gz`, checks for mono finite float32 audio, exposes arbitrary chunk processing and finalization, and verifies the runtime sample rate.
+- Optional dependency pin is in `requirements-streaming.txt`; the existing Windows `requirements.txt` is unchanged.
+
+This is an implementation integration point, not yet a verified runtime result. The package's native ARM64 library/model archive must still be installed and exercised on the target Linux image. The DFN2 ONNX streaming archive is an upstream converted asset, not the same file as the project's PyTorch checkpoint; output parity and quality against the existing DFN2 segment baseline must be measured before claiming equivalent quality.
+
+
 - Keep the existing `DeepFilterNet==0.5.6` Python `init_df()/enhance()` path for Windows WAV and record-then-enhance mode.
 - Do not simulate streaming by repeatedly calling whole-segment `enhance()` on arbitrary chunks. That would reset/lose temporal model state and may introduce boundary artefacts.
-- A candidate streaming runtime is `dfnstream-py`, which exposes `process_chunk()`, `process_frame()`, `finalize()`, and `close()`, and documents Linux ARM64 support. Its public README does not establish that the default bundled model is specifically DeepFilterNet2 or that the user's DFN2 checkpoint/config can be loaded unchanged. Therefore, do not wire it into AURALIS or claim DFN2 streaming until model compatibility and licensing/assets are confirmed.
+- The selected candidate is `dfnstream-py==0.2.1`. Its default is DFN3, so AURALIS explicitly supplies the bundled `DeepFilterNet2_onnx.tar.gz` archive through the native streaming API. This must remain explicit; never rely on the upstream default.
 - If the candidate cannot load the project's DFN2 model, use a version-pinned native libDF/DeepFilterNet2 streaming runtime or export a stateful DFN2 ONNX model with explicit recurrent state. Do not silently switch to DFN3.
 
 ## Required implementation modules
@@ -43,4 +56,4 @@ The audio callback must only copy samples into/out of bounded queues. Model infe
 
 ## Current status
 
-Planning/compatibility gate only. The Windows segment-based desktop workflow is working. Stateful streaming and Radxa deployment are not yet implemented or validated.
+DFN2 adapter and optional dependency pin are committed. The Windows segment-based desktop workflow remains unchanged. Native runtime execution, audio I/O worker, GUI integration, and Radxa deployment are not yet validated.
