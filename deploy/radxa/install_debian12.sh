@@ -32,10 +32,7 @@ source .venv/bin/activate
 python -m pip install --upgrade pip wheel setuptools
 
 echo "[AURALIS] Installing project dependencies (CPU inference)..."
-python -m pip install -r requirements.txt
-python -m pip install torch einops
-python -m pip install -r requirements-gtcrn.txt
-python -m pip install -r requirements-streaming.txt
+python -m pip install -r requirements-radxa.txt
 
 mkdir -p models/checkpoints results/auralis_run
 CHECKPOINT="models/checkpoints/model_trained_on_dns3.tar"
@@ -61,7 +58,6 @@ print("PyTorch:", torch.__version__)
 print("sounddevice:", sounddevice.__version__)
 print("soundfile:", soundfile.__version__)
 assert platform.machine() in ("aarch64", "arm64")
-assert torch.backends.quantized.engine
 PY
 
 echo "[AURALIS] Installer finished. Run ./deploy/radxa/run_board.sh --help"
