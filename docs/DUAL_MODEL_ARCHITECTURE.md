@@ -44,6 +44,14 @@ Select GTCRN as requested model with primary="gtcrn". Set fallback_enabled=False
 - The same --model and --fallback options are available for microphone segment capture.
 - The existing default command remains the original DFN2-only path for backwards compatibility.
 
+## Matched model comparison
+
+Run both models on the same noisy WAV with no automatic fallback so the comparison measures each model independently:
+
+python scripts/compare_models.py noisy.wav --clean clean_reference.wav
+
+The script saves separate enhanced WAVs and a JSON report with processing time, RTF, SNR and optional PESQ/STOI (when pystoi and pesq are installed). The clean reference must be time-aligned with the noisy mixture. Without --clean, it still reports per-model inference time and RTF.
+
 ## Validation gates
 
 The model-selection and fallback policy can be unit-tested without neural runtimes. Actual GTCRN inference requires the optional sherpa-onnx package and model artifact. ARM64 deployment, true live streaming, and objective quality parity are separate validation gates and are not claimed complete.
