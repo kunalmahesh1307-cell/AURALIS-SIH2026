@@ -339,4 +339,4 @@ bash deploy/radxa/run_board.sh --help
 - CI workflow changes have been committed; check the latest GitHub Actions run before claiming pass.
 - Not run here: physical Radxa installation, ARM64 dependency resolution, USB audio, board WAV inference, sustained thermal test, or board RTF. No board is currently available.
 - The board CLI is headless and segment-based. The optional stateful streaming bridge remains DFN2-specific; GTCRN is not a causal streaming fallback. Do not claim zero-latency or on-board real-time performance.
-- Installer expects Debian/Radxa OS ARM64 and Python 3.11 or 3.12. If a dependency lacks a wheel for the selected OS/Python combination, this must be resolved on the board; do not represent that as pre-verified.
+- Installer expects Debian/Radxa OS ARM64 and Python 3.11 (Debian 12 default). If a dependency lacks a wheel for the selected OS/Python combination, this must be resolved on the board; do not represent that as pre-verified.
