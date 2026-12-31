@@ -56,6 +56,7 @@ class DFN2StreamingBackend:
             log_level="warn",
             compensate_delay=True,
         )
+        self._closed = False
         self.frame_length = int(self._processor.frame_length)
         self.sample_rate = int(self._processor.sample_rate)
         if self.sample_rate != self.SAMPLE_RATE:
@@ -67,7 +68,6 @@ class DFN2StreamingBackend:
         if self.frame_length <= 0:
             self.close()
             raise RuntimeError("DFN2 runtime returned an invalid frame length.")
-        self._closed = False
 
     def process(self, samples: np.ndarray) -> np.ndarray:
         """Process arbitrary-sized mono float32 chunks while retaining model state."""
