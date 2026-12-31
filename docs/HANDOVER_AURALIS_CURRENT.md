@@ -51,9 +51,10 @@ Environment previously reported:
 ## GitHub state
 Repository: https://github.com/kunalmahesh1307-cell/AURALIS-SIH2026
 
-At last verified state:
-- Branch: `auralis-software-completion`.
-- Latest branch commit: `7df9ebb5152398ed8f162ad3196106bc76575ba5`.
+At dual-model implementation start (31 Dec 2026):
+- `main` head was `9a05160013c67b49a041208d2f7d1e879ec27d75`.
+- Active implementation branch: `feature/dual-model-gtcrn`.
+- PR #2 remains the merged baseline; all new dual-model work is isolated on the feature branch until CI and review.
 - PR #2: https://github.com/kunalmahesh1307-cell/AURALIS-SIH2026/pull/2
 - PR base: `main`.
 - PR contains desktop app/launcher and optional streaming components.
@@ -108,14 +109,24 @@ Current research supports Radxa ZERO 3E / ZERO 3W as the most compatible family 
 - Required accessories still to cost: reliable 5V power supply, microSD/eMMC storage, cooling/heatsink, USB audio input/output device if onboard audio is unsuitable, cables and enclosure.
 - Do not purchase until final compatibility and all-in cost are checked.
 
-## Current next engineering task
-Before hardware purchase, improve confidence in the streaming software on the user's Windows PC without disturbing the stable GUI:
-1. Add unit tests with a fake DFN2 backend for worker queueing, chunk order, queue overflow, flush-on-stop, error propagation and repeated start/stop.
-2. Add sounddevice bridge tests with mocked sounddevice callbacks/streams for output chunk assembly, silence underflow, input enqueue, device validation and graceful shutdown.
-3. Run tests in CI without installing the native dfnstream package; use dependency injection/fake backend where appropriate.
-4. Review callback thread safety and shutdown edge cases; do not silently drop queued input during a normal Stop.
-5. Keep native ARM64 runtime/audio integration as a hardware validation gate, not something to claim complete now.
-6. Update this handover after each implementation step.
+## Current engineering task (dual-model integration)
+The immediate goal is to integrate DFN2 primary + GTCRN backup without disturbing the stable Windows GUI. The new work on `feature/dual-model-gtcrn` currently includes:
+1. `src/models/gtcrn_reference.py`: official GTCRN architecture vendored from Xiaobin-Rong/gtcrn, with upstream MIT license in `src/models/GTCRN_LICENSE.txt`.
+2. `src/inference/gtcrn_backend.py`: mono 16 kHz PyTorch inference adapter; checkpoint is intentionally external/not committed.
+3. `src/inference/dfn2_backend.py`: adapter for the existing DFN2 48 kHz path.
+4. `src/inference/model_router.py`: common router with requested-model selection, native-rate resampling, output-length restoration and explicit failure-based fallback.
+5. `tests/test_dual_model_router.py`: fake-backend tests for model selection, fallback, disabled fallback and invalid model.
+6. `requirements-gtcrn.txt` and `docs/DUAL_MODEL_ARCHITECTURE.md` document optional dependencies, upstream source and runtime contract.
+7. CI workflow now installs SciPy, compiles code and runs the router tests plus existing tests.
+
+### Immediate remaining work
+- Run CI on this feature branch and fix failures.
+- Add/verify a real GTCRN checkpoint download/setup route; then execute a real WAV inference on Windows.
+- Verify DFN2 adapter behaviour against the already-working GUI and avoid double model loads.
+- Connect model selection into the GUI only after backend tests and real checkpoint inference pass.
+- Run the same AURALIS 90-case set through both models and produce per-noise/per-SNR metrics.
+- Add live streaming GTCRN only after offline inference and matched evaluation are stable.
+- Keep ARM64 board integration as a later hardware validation gate; do not claim it complete.
 
 ## User actions currently required
 None for code work. The user has not purchased hardware. Before a future hardware test, ask them to confirm purchase only after a verified shortlist and full cost estimate. If a Windows-only test requires a command, provide the exact command and ask them to paste the complete output.
@@ -159,3 +170,16 @@ The user explicitly reaffirmed that AURALIS must NOT be DFN2-only. Required stra
 ## Update log (additional)
 - 2026-12-31: Verified latest Actions run #27 success, including streaming unit tests with fake backend and mocked audio devices.
 - 2026-12-31: Re-inspected latest main tree and confirmed tracked model/inference/benchmark paths are DFN2-centric; no GTCRN adapter/assets/results found in current tree. Updated mandatory scope to DFN2 primary + GTCRN independent backup and set recovery/verification as next task.
+
+
+## Dual-model implementation update — 31 Dec 2026 (feature branch)
+- Main branch baseline inspected at `9a05160013c67b49a041208d2f7d1e879ec27d75`.
+- Created branch: `feature/dual-model-gtcrn`.
+- Confirmed no GTCRN runtime/model integration existed in the main tree.
+- Upstream official GTCRN implementation inspected: https://github.com/Xiaobin-Rong/gtcrn (MIT). Its reference inference uses mono 16 kHz audio, STFT n_fft=512, hop=256, sqrt-Hann window and an external pretrained checkpoint.
+- Added official model architecture source and its MIT license.
+- Added GTCRN and DFN2 backend adapters, a common dual-model router, optional requirements, architecture documentation and fake-backend tests.
+- CI workflow updated to install SciPy and run the new tests on this feature branch.
+- Status: code has been authored but has NOT yet been run locally or in CI at the time of this update. Do not describe GTCRN as runtime-verified. A real checkpoint is not included and real WAV inference is still a gate.
+- External GTCRN reference: https://github.com/Xiaobin-Rong/gtcrn/blob/main/infer.py
+- External GTCRN license: https://github.com/Xiaobin-Rong/gtcrn/blob/main/LICENSE
