@@ -104,7 +104,7 @@ class StreamingAudioWorker:
         try:
             backend = DFN2StreamingBackend(**self._backend_options)
             self._ready.set()
-            while not self._stop.is_set():
+            while True:
                 try:
                     item = self._input.get(timeout=0.05)
                 except queue.Empty:
