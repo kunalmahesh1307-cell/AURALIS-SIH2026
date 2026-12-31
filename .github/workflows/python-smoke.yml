@@ -35,3 +35,18 @@ jobs:
         run: python scripts/download_gtcrn_model.py
       - name: Run actual GTCRN inference smoke test
         run: python scripts/gtcrn_smoke.py
+
+  gtcrn-windows-runtime:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install optional GTCRN runtime
+        run: python -m pip install numpy==1.26.4 scipy==1.13.1 sherpa-onnx soundfile
+      - name: Download published GTCRN ONNX model
+        run: python scripts/download_gtcrn_model.py
+      - name: Run actual GTCRN inference smoke test
+        run: python scripts/gtcrn_smoke.py
