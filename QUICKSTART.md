@@ -1,6 +1,6 @@
 # AURALIS Quick Start
 
-AURALIS is an AI-based digital speech-enhancement prototype using DeepFilterNet2.
+AURALIS is an AI-based digital speech-enhancement prototype with DeepFilterNet2 (primary) and GTCRN (independent backup).
 
 ## Windows desktop application
 
