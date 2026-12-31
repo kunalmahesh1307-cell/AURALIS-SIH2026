@@ -196,3 +196,30 @@ The user explicitly reaffirmed that AURALIS must NOT be DFN2-only. Required stra
 ## Update log (additional)
 - 2026-12-31: Verified latest Actions run #27 success, including streaming unit tests with fake backend and mocked audio devices.
 - 2026-12-31: Re-inspected latest main tree and confirmed tracked model/inference/benchmark paths are DFN2-centric; no GTCRN adapter/assets/results found in current tree. Updated mandatory scope to DFN2 primary + GTCRN independent backup and set recovery/verification as next task.
+
+## Windows dual-model validation update — 31 Dec 2026 (user-provided terminal evidence)
+
+Selected working implementation branch: `dual-model-gtcrn-integration` (PR #3), head `52ac479e587e8b962648f20e4bd9d8b1fe07b7a8`. This is the sherpa-onnx GTCRN implementation, not the later PyTorch-reference experiment in PR #4.
+
+User ran the following on Windows 11 / Python 3.12.10 / torch 2.2.0+cpu:
+- `pip install -r requirements-gtcrn.txt`: sherpa-onnx 2.0.4 installed successfully.
+- `python scripts/download_gtcrn_model.py`: downloaded `models/gtcrn/gtcrn_simple.onnx` (535,638 bytes).
+- `python scripts/gtcrn_smoke.py`: actual GTCRN runtime smoke passed for 24,000 samples at 16 kHz.
+- `python auralis_app.py`: GUI processed a microphone segment through DFN2 and GTCRN. Console reported requested=DFN2 / used=DFN2 / fallback=False and requested=GTCRN / used=GTCRN / fallback=False. Outputs were saved for both.
+- `python scripts/compare_models.py "C:\\Users\\kunal\\SIH26\\noisy_input.wav" --clean "C:\\Users\\kunal\\SIH26\\reference_official.wav"`: both independent backends completed on the same input. DFN2 processing 1.548 s (RTF 0.7740); GTCRN processing 0.165 s (RTF 0.0827). JSON report was written to `results/model_comparison/noisy_input_comparison.json`. The report contents have not yet been inspected in this chat, so no PESQ/STOI/SNR result is claimed here.
+- Separate GUI segment timings in the supplied log: DFN2 8.204 s / segment RTF 0.6319; GTCRN 0.603 s / segment RTF 0.0464. These timings are from a different captured segment and must not be mixed with the comparison WAV timings.
+
+GitHub verification at this update:
+- `main` remains at `9a05160013c67b49a041208d2f7d1e879ec27d75`.
+- PR #3 branch head is `52ac479e587e8b962648f20e4bd9d8b1fe07b7a8`; it is 31 commits ahead and 0 behind main.
+- GitHub Actions push run #62 and PR run #63 for that head both completed successfully.
+- PR #4 (`feature/dual-model-gtcrn`) is a separate PyTorch-reference GTCRN experiment. Its adapter uses `torch.stft(..., return_complex=False)` and passes the real-pair tensor directly to `torch.istft`; the user's supplied log records an ISTFT complex-input error and a fallback. Do not combine this backend with the working sherpa-onnx implementation without fixing and independently validating it.
+- PR #3 remains draft pending inspection of the generated comparison JSON, matched 90-case evaluation, and review of the complete Windows GUI regression. Do not merge solely on the one-WAV runtime result.
+
+### Immediate next actions
+1. Stay on `dual-model-gtcrn-integration` for the validated ONNX implementation; preserve local modifications before switching away from `feature/dual-model-gtcrn`.
+2. Inspect `results/model_comparison/noisy_input_comparison.json` and confirm PESQ/STOI/SNR values and metric errors.
+3. Run the full existing 90-case set through both models with identical case IDs; produce per-noise-class/per-SNR results and aggregate metrics. Do not change dataset IDs or silently skip failures.
+4. Keep GTCRN's current verified scope as offline segment/WAV enhancement. Do not claim GTCRN streaming or ARM64 deployment.
+5. Continue preserving the original DFN2 GUI/CLI behaviour and DFN2 default.
+
