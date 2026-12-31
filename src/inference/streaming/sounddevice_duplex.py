@@ -49,7 +49,6 @@ class SoundDeviceDuplex:
         self.callback_status_events = 0
         self._stream = None
         self._accept_input = threading.Event()
-        self._sounddevice = None
 
     @staticmethod
     def list_devices() -> str:
@@ -130,7 +129,6 @@ class SoundDeviceDuplex:
                 latency="low",
             )
             self._stream.start()
-            self._sounddevice = sd
         except BaseException:
             try:
                 self.worker.stop()
