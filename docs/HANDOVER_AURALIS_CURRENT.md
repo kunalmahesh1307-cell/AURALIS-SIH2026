@@ -129,15 +129,15 @@ https://github.com/k2-fsa/sherpa-onnx/releases/download/speech-enhancement-model
 Expected path: models/gtcrn/gtcrn_simple.onnx, or set AURALIS_GTCRN_MODEL.
 The official sherpa-onnx example uses OfflineSpeechDenoiser with OfflineSpeechDenoiserGtcrnModelConfig. GTCRN model sample rate is 16 kHz; adapter resamples input/output around the runtime.
 
-CI debug note: the first actual GTCRN runtime job installed sherpa-onnx and downloaded the 535,638-byte model successfully, then failed because scripts/gtcrn_smoke.py did not add the repository root to sys.path (ModuleNotFoundError: src). Fixed in commit 65e127c61512847e3954ece60fdd910191ed6a43; rerun pending.
+CI debug note: first runtime attempt exposed a smoke-script import-path issue; fixed in commit 65e127c61512847e3954ece60fdd910191ed6a43. The subsequent full CI run #31 (run ID 52943828093, commit f2df0c386d7ee01f03ab16955e2989fc273847b3) passed both jobs: syntax/unit tests and actual GTCRN model download + inference smoke test.
 
 Validation still required:
-- Latest branch CI (syntax/unit job and separate GTCRN runtime job) must complete successfully; do not assume it has passed.
+- Latest confirmed CI run #31 passed both syntax/unit tests and real GTCRN inference on Ubuntu x86_64. Recheck latest head after further commits.
 - Download/install the optional GTCRN model/runtime and execute a real WAV inference.
 - Run the existing DFN2 GUI baseline after the GUI selector change.
 - Run scripts/compare_models.py across the existing 90-case set with clean references; inspect PESQ, STOI, SNR/SI-SDR and RTF results. The comparison runner is now present.
 - Verify ARM64 sherpa-onnx wheel/runtime and real audio on the selected SBC.
-The GTCRN adapter is implemented in code but must not be described as runtime-validated until the ONNX artifact and sherpa-onnx runtime have been exercised.
+The GTCRN adapter has passed real ONNX inference smoke testing on Ubuntu x86_64 with sherpa-onnx 2.0.4 and the downloaded 535,638-byte ONNX artifact. Windows-specific and ARM64 runtime/audio validation remain open.
 
 New CLI examples:
 - Existing stable path: python auralis_run.py enhance input.wav -o enhanced.wav
