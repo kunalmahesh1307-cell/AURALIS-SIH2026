@@ -64,3 +64,35 @@ The checkpoint is external and is not committed to this repository. The GUI will
 - Microphone: capture-until-stop followed by whole-segment enhancement, not zero-latency streaming.
 - Physical ANC: not implemented; AURALIS is digital speech enhancement.
 - Embedded: Radxa ZERO 3W deployment remains a separate integration and validation stage.
+
+
+## Radxa ZERO 3W / 3E (Linux ARM64)
+
+The board deployment path targets Radxa OS / Debian 12 on a 4 GB ZERO 3W or ZERO 3E. Use the same RK3566 software path on both variants.
+
+After flashing Radxa OS and booting the board:
+
+```bash
+sudo apt-get update && sudo apt-get upgrade -y
+sudo apt-get install -y git
+git clone https://github.com/kunalmahesh1307-cell/AURALIS-SIH2026.git
+cd AURALIS-SIH2026
+git checkout feature/dual-model-gtcrn
+bash deploy/radxa/install_debian12.sh
+bash deploy/radxa/run_board.sh --help
+```
+
+Enhance a WAV with either model:
+
+```bash
+bash deploy/radxa/run_board.sh enhance input.wav -o results/auralis_run/dfn2.wav --model dfn2
+bash deploy/radxa/run_board.sh enhance input.wav -o results/auralis_run/gtcrn.wav --model gtcrn
+```
+
+Record and enhance a microphone segment:
+
+```bash
+bash deploy/radxa/run_board.sh mic --seconds 5 --model dfn2 --play
+```
+
+Full hardware preparation, USB audio assumptions and validation limits: [docs/RADXA_DEPLOYMENT.md](docs/RADXA_DEPLOYMENT.md). The headless board workflow is segment-based. The optional stateful streaming implementation is DFN2-only and must be separately exercised on the board.
