@@ -223,3 +223,49 @@ GitHub verification at this update:
 4. Keep GTCRN's current verified scope as offline segment/WAV enhancement. Do not claim GTCRN streaming or ARM64 deployment.
 5. Continue preserving the original DFN2 GUI/CLI behaviour and DFN2 default.
 
+## Single-WAV objective-metric report inspected — 31 Dec 2026
+
+User supplied the full contents of `results/model_comparison/noisy_input_comparison.json` for a 2.0-second, 48 kHz input. Both models report `fallback_used: false`.
+
+Observed values (one sample only; not a benchmark conclusion):
+- Noisy reference SNR: 36.1198 dB.
+- DFN2: enhanced SNR 64.8002 dB; reported SNR improvement +28.6804 dB; PESQ 4.6439 vs noisy 4.6187; STOI 1.0000 vs noisy 0.99977; processing 1.5481 s; RTF 0.7740.
+- GTCRN: enhanced SNR 25.2088 dB; reported SNR improvement -10.9110 dB; PESQ 4.3818 vs noisy 4.6187; STOI 0.99856 vs noisy 0.99977; processing 0.1654 s; RTF 0.0827.
+- On this single file GTCRN is about 9.35x faster by the script's measured wall time, but quality metrics are lower than DFN2 and lower than the already-high noisy baseline. This is not evidence of GTCRN quality across the target dataset.
+
+Metric implementation caveats discovered by inspecting `scripts/compare_models.py`:
+- PESQ/STOI/SNR calculations compare the clean/noisy/enhanced arrays by truncating them to the shortest length; there is no explicit delay/cross-correlation alignment or gain alignment.
+- The SNR calculation is plain reference-to-estimate error power, not SI-SDR; it can be strongly affected by delay, gain and output alignment.
+- The 2-second sample already has PESQ 4.6187 and STOI 0.99977, close to their upper limits. It is a weak stress case for speech enhancement.
+- Therefore retain these values as an exploratory single-file observation only. Before the 90-case run, validate the noisy/clean pairing, sample rate, duration, leading/trailing alignment, clipping and metric implementation. Add SI-SDR (with scale-invariant alignment) alongside explicitly named SNR, and report metric errors rather than silently dropping failed cases.
+
+Local Windows working-tree state reported by user (branch not yet re-confirmed):
+- Modified tracked file: `RUN_AURALIS.bat`.
+- Untracked review files: `benchmark_review.txt`, `gtcrn_review2.txt`.
+- Untracked model checkpoint directory: `models/checkpoints/`.
+- Untracked result directories: `results/benchmark_gtcrn/`, `results/model_comparison/`, `results/quality_evaluation/`.
+- Untracked scripts: `src/models/benchmark_gtcrn.py`, `src/models/evaluate_dfn2_quality.py`, `src/models/test_gtcrn_streaming.py`.
+These local artifacts may contain important benchmark work. Do not clean, reset, checkout-overwrite or delete them. Inspect and preserve them before branch switching or merging.
+
+GitHub main was rechecked after the report: still at `9a05160013c67b49a041208d2f7d1e879ec27d75` at the time of inspection. No main-branch changes were made. The report review and this handover note are committed only to `dual-model-gtcrn-integration`.
+
+### Next Windows inspection commands
+Before any branch switch, create a safety copy of the modified/untracked worktree files and report the active branch:
+```powershell
+git branch --show-current
+git status --short
+New-Item -ItemType Directory -Force .\_local_backup_20261231 | Out-Null
+Copy-Item .\RUN_AURALIS.bat .\_local_backup_20261231\ -Force
+Copy-Item .\benchmark_review.txt, .\gtcrn_review2.txt .\_local_backup_20261231\ -Force
+Copy-Item .\src\models\benchmark_gtcrn.py, .\src\models\evaluate_dfn2_quality.py, .\src\models\test_gtcrn_streaming.py .\_local_backup_20261231\ -Force
+Copy-Item .\results\benchmark_gtcrn, .\results\model_comparison, .\results\quality_evaluation, .\models\checkpoints .\_local_backup_20261231\ -Recurse -Force
+```
+Then inspect the local review notes and script diffs:
+```powershell
+Get-Content .\benchmark_review.txt
+Get-Content .\gtcrn_review2.txt
+Get-Content .\src\models\benchmark_gtcrn.py
+Get-Content .\src\models\evaluate_dfn2_quality.py
+Get-Content .\src\models\test_gtcrn_streaming.py
+```
+Do not run the full 90-case benchmark until the case manifest, clean-reference pairing and metric alignment have been audited. Do not discard any local changes.
