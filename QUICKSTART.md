@@ -52,9 +52,7 @@ python auralis_run.py devices
 The GUI defaults to DFN2. To enable GTCRN and cross-model fallback, install the optional dependencies in the same Python environment:
 
 ```powershell
-python -m pip install -r requirements-gtcrn.txt
-New-Item -ItemType Directory -Force models\checkpoints
-Invoke-WebRequest -Uri "https://raw.githubusercontent.com/Xiaobin-Rong/gtcrn/main/checkpoints/model_trained_on_dns3.tar" -OutFile "models\checkpoints\model_trained_on_dns3.tar"
+.\setup_gtcrn.ps1
 ```
 
 The checkpoint is external and is not committed to this repository. The GUI will attempt the selected model and fall back to the other model if inference fails. If GTCRN is not installed or its checkpoint is missing, DFN2 remains usable and GTCRN selection falls back to DFN2.
