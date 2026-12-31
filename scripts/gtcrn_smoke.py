@@ -1,5 +1,11 @@
 """Runtime smoke test for the optional GTCRN ONNX backend."""
 from __future__ import annotations
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
 import numpy as np
 from src.inference.dual_model import GtcrnBackend
 
