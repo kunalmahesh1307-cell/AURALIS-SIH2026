@@ -2,7 +2,7 @@ name: Python syntax smoke check
 
 on:
   push:
-    branches: [main, software-freeze]
+    branches: [main, software-freeze, auralis-software-completion]
   pull_request:
     branches: [main]
 
@@ -15,4 +15,4 @@ jobs:
         with:
           python-version: "3.12"
       - name: Compile portable runner
-        run: python -m py_compile auralis_run.py
+        run: python -m compileall -q auralis_run.py src
