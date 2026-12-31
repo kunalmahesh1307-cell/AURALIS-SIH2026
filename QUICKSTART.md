@@ -22,7 +22,7 @@ If PowerShell blocks local scripts, use:
 
 1. Select a WAV file, or select the microphone and press Start microphone.
 2. For microphone input, press Stop & use recording when finished.
-3. Press Enhance with DFN2.
+3. Select DFN2 (Primary) or GTCRN (Backup), then press Enhance.
 4. Play the original and enhanced audio. Generated WAV files are saved under results/auralis_run/.
 
 The first model load may download DeepFilterNet2 model assets and take longer.
@@ -47,10 +47,22 @@ List audio devices:
 python auralis_run.py devices
 ```
 
+## Optional GTCRN backup setup
+
+The GUI defaults to DFN2. To enable GTCRN and cross-model fallback, install the optional dependencies in the same Python environment:
+
+```powershell
+python -m pip install -r requirements-gtcrn.txt
+New-Item -ItemType Directory -Force models\checkpoints
+Invoke-WebRequest -Uri "https://raw.githubusercontent.com/Xiaobin-Rong/gtcrn/main/checkpoints/model_trained_on_dns3.tar" -OutFile "models\checkpoints\model_trained_on_dns3.tar"
+```
+
+The checkpoint is external and is not committed to this repository. The GUI will attempt the selected model and fall back to the other model if inference fails. If GTCRN is not installed or its checkpoint is missing, DFN2 remains usable and GTCRN selection falls back to DFN2.
+
 ## Model and processing status
 
-- Primary: DeepFilterNet2, explicitly selected by the inference code.
-- Backup: GTCRN is not wired as a complete model/inference backend in this branch.
+- Primary: DeepFilterNet2 at 48 kHz.
+- Backup: official GTCRN reference model at 16 kHz; requires the optional checkpoint and dependencies above.
 - Microphone: capture-until-stop followed by whole-segment enhancement, not zero-latency streaming.
 - Physical ANC: not implemented; AURALIS is digital speech enhancement.
 - Embedded: Radxa ZERO 3W deployment remains a separate integration and validation stage.
