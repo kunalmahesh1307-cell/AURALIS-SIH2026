@@ -1,0 +1,4 @@
+# Optional GTCRN inference dependencies.
+# Install alongside the project's compatible PyTorch environment.
+einops>=0.7
+scipy>=1.10
