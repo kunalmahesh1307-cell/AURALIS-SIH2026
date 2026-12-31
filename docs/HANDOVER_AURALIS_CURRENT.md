@@ -211,9 +211,7 @@ Run from `C:\Users\kunal\AURALIS` after pulling branch `feature/dual-model-gtcrn
 git fetch origin
 git checkout feature/dual-model-gtcrn
 git pull
-python -m pip install -r requirements-gtcrn.txt
-New-Item -ItemType Directory -Force models\checkpoints
-Invoke-WebRequest -Uri "https://raw.githubusercontent.com/Xiaobin-Rong/gtcrn/main/checkpoints/model_trained_on_dns3.tar" -OutFile "models\checkpoints\model_trained_on_dns3.tar"
+.\setup_gtcrn.ps1
 python -m compileall -q auralis_app.py auralis_run.py src tests
 python -m unittest discover -s tests -v
 .\run_auralis.ps1
@@ -228,3 +226,5 @@ Then test once with DFN2 selected and once with GTCRN selected using the same WA
 - Still pending: real checkpoint inference, local GUI verification, objective matched-case comparison, and embedded live audio validation.
 
 - Handover-only latest commit after the verified CI run: `594f3f199be13c9e8af3e59f8cc9cdcb3c39d7ba`; it changes documentation only. Its own CI run is queued, while the immediately preceding code commit is green.
+
+- Added `setup_gtcrn.ps1` to install optional dependencies into `.venv` when present (otherwise active Python) and download/size-check the official DNS3 checkpoint. This script is authored but not yet executed on the user's Windows PC.
