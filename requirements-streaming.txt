@@ -1,0 +1,5 @@
+# Optional Linux ARM64 / Linux x86_64 stateful DFN2 streaming runtime.
+# Keep separate from requirements.txt so the working Windows segment app
+# does not acquire a native streaming dependency.
+dfnstream-py==0.2.1
+# sounddevice is already included in the main requirements.txt.
