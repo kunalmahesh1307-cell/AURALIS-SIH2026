@@ -15,8 +15,8 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install lightweight test dependency
-        run: python -m pip install numpy==1.26.4 scipy>=1.10
+        run: python -m pip install numpy==1.26.4 'scipy>=1.10'
       - name: Compile portable runner and source
-        run: python -m compileall -q auralis_run.py src tests
+        run: python -m compileall -q auralis_app.py auralis_run.py src tests
       - name: Run unit tests with fake backends and mocked audio devices
         run: python -m unittest discover -s tests -v
