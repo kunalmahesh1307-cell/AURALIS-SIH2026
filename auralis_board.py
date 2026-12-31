@@ -19,7 +19,7 @@ RESULTS = ROOT / "results" / "auralis_run"
 
 
 def build_enhancer():
-    from src.inference.dfn2_backend import DFN2Backend
+    from src.inference.streaming.dfn2_backend import DFN2StreamingBackend
     from src.inference.gtcrn_backend import GTCRNBackend
     from src.inference.model_router import DualModelEnhancer
 
@@ -34,6 +34,23 @@ def build_enhancer():
                 self.instance = self.factory()
             return self.instance.enhance(samples, sample_rate)
 
+    class DFN2BoardBackend:
+        sample_rate = 48000
+
+        def enhance(self, samples, sample_rate):
+            if sample_rate != self.sample_rate:
+                raise ValueError("DFN2 board streaming backend expects 48 kHz audio.")
+            processor = DFN2StreamingBackend()
+            try:
+                first = processor.process(samples)
+                tail = processor.flush()
+                output = np.concatenate((first, tail)).astype(np.float32, copy=False)
+            finally:
+                processor.close()
+            if output.shape[0] < len(samples):
+                output = np.pad(output, (0, len(samples) - output.shape[0]))
+            return output[:len(samples)]
+
     if not CHECKPOINT.is_file():
         raise FileNotFoundError(
             f"GTCRN checkpoint missing: {CHECKPOINT}. Run deploy/radxa/install_debian12.sh."
@@ -41,7 +58,7 @@ def build_enhancer():
     import torch
     torch.set_num_threads(2)
     return DualModelEnhancer(
-        dfn2_backend=LazyBackend(lambda: DFN2Backend(device="cpu"), DFN2Backend.sample_rate),
+        dfn2_backend=LazyBackend(DFN2BoardBackend, DFN2BoardBackend.sample_rate),
         gtcrn_backend=LazyBackend(lambda: GTCRNBackend(CHECKPOINT, device="cpu"), GTCRNBackend.sample_rate),
     )
 
