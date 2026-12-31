@@ -130,18 +130,15 @@ class StreamingAudioWorker:
         if self._thread is None:
             return
         self._stop.set()
-        try:
-            self._input.put_nowait(None)
-        except queue.Full:
-            # Make room for the stop marker; the worker will still flush model state.
+        # Shutdown runs on the control thread, not the audio callback. Wait for
+        # queue capacity rather than silently discarding a captured audio chunk.
+        if self._thread.is_alive():
             try:
-                self._input.get_nowait()
-            except queue.Empty:
-                pass
-            try:
-                self._input.put_nowait(None)
-            except queue.Full:
-                pass
+                self._input.put(None, timeout=timeout)
+            except queue.Full as exc:
+                raise TimeoutError(
+                    "Timed out waiting to enqueue the streaming stop marker."
+                ) from exc
         self._thread.join(timeout=timeout)
         if self._thread.is_alive():
             raise TimeoutError("DFN2 streaming worker did not stop within the timeout.")
