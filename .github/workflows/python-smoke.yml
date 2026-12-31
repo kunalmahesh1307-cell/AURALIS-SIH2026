@@ -2,7 +2,7 @@ name: Python syntax smoke check
 
 on:
   push:
-    branches: [main, software-freeze, auralis-software-completion]
+    branches: [main, software-freeze, auralis-software-completion, dual-model-gtcrn-integration]
   pull_request:
     branches: [main]
 
