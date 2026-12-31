@@ -108,6 +108,43 @@ Current research supports Radxa ZERO 3E / ZERO 3W as the most compatible family 
 - Required accessories still to cost: reliable 5V power supply, microSD/eMMC storage, cooling/heatsink, USB audio input/output device if onboard audio is unsuitable, cables and enclosure.
 - Do not purchase until final compatibility and all-in cost are checked.
 
+
+## Dual-model integration update — 31 Dec 2026
+
+User requirement: AURALIS must not be DFN2-only. DFN2 is primary; GTCRN is a genuine independent backup model and must be selectable, benchmarked, and available for controlled fallback.
+
+Implementation branch: dual-model-gtcrn-integration (based on main commit 9a05160013c67b49a041208d2f7d1e879ec27d75).
+
+Changes currently on the branch:
+- src/inference/dual_model.py: common EnhancementBackend protocol, DFN2 adapter, GTCRN adapter via sherpa-onnx, sample-rate conversion, output validation, explicit selection and fallback reporting.
+- requirements-gtcrn.txt: optional sherpa-onnx runtime; normal requirements remain unchanged.
+- tests/test_dual_model.py: fake-backend tests for model selection, GTCRN fallback, explicit GTCRN primary, disabled fallback, dual failure, invalid input.
+- docs/DUAL_MODEL_ARCHITECTURE.md: setup and architecture notes.\n- scripts/download_gtcrn_model.py: downloads the published ONNX artifact into models/gtcrn.\n- scripts/gtcrn_smoke.py: actual runtime inference smoke test using generated audio.\n- scripts/compare_models.py: matched DFN2/GTCRN WAV comparison with RTF and optional PESQ/STOI/SNR metrics.\n- CI has a separate gtcrn-runtime job that installs sherpa-onnx, downloads the ONNX model, and runs actual inference.
+- auralis_run.py: optional --model dfn2|gtcrn and --fallback CLI switches; default DFN2 legacy path is retained.
+- auralis_app.py: model selector and fallback checkbox added to the GUI.
+- CI workflow updated to run on dual-model-integration branch.
+
+GTCRN artifact source:
+https://github.com/k2-fsa/sherpa-onnx/releases/download/speech-enhancement-models/gtcrn_simple.onnx
+Expected path: models/gtcrn/gtcrn_simple.onnx, or set AURALIS_GTCRN_MODEL.
+The official sherpa-onnx example uses OfflineSpeechDenoiser with OfflineSpeechDenoiserGtcrnModelConfig. GTCRN model sample rate is 16 kHz; adapter resamples input/output around the runtime.
+
+CI debug note: first runtime attempt exposed a smoke-script import-path issue; fixed in commit 65e127c61512847e3954ece60fdd910191ed6a43. The subsequent full CI run #46 (run ID 52943828093, commit f2df0c386d7ee01f03ab16955e2989fc273847b3) passed both jobs: syntax/unit tests and actual GTCRN model download + inference smoke test.
+
+Validation still required:
+- Latest confirmed CI run #46 passed both syntax/unit tests and real GTCRN inference on Ubuntu x86_64. Recheck latest head after further commits.
+- Download/install the optional GTCRN model/runtime and execute a real WAV inference.
+- Run the existing DFN2 GUI baseline after the GUI selector change.
+- Run scripts/compare_models.py across the existing 90-case set with clean references; inspect PESQ, STOI, SNR/SI-SDR and RTF results. The comparison runner is now present.
+- Windows sherpa-onnx runtime smoke test is CI-verified. Still verify the user's complete Windows GUI/audio workflow and ARM64 sherpa-onnx wheel/runtime plus real audio on the selected SBC.
+The GTCRN adapter has passed real ONNX inference smoke testing on Ubuntu x86_64 with sherpa-onnx 2.0.4 and the downloaded 535,638-byte ONNX artifact. Windows-specific and ARM64 runtime/audio validation remain open.
+
+New CLI examples:
+- Existing stable path: python auralis_run.py enhance input.wav -o enhanced.wav
+- GTCRN: python auralis_run.py enhance input.wav --model gtcrn -o enhanced_gtcrn.wav
+- DFN2 with GTCRN fallback: python auralis_run.py enhance input.wav --model dfn2 --fallback -o enhanced.wav
+- Microphone segment accepts the same --model and --fallback options.
+
 ## Current next engineering task
 Before hardware purchase, improve confidence in the streaming software on the user's Windows PC without disturbing the stable GUI:
 1. Add unit tests with a fake DFN2 backend for worker queueing, chunk order, queue overflow, flush-on-stop, error propagation and repeated start/stop.
@@ -129,7 +166,7 @@ None for code work. The user has not purchased hardware. Before a future hardwar
 - Hubtronics SBC listings: https://hubtronics.in/development-boards/single-board-computers
 
 ## Update log
-- 2026-12-31: Added optional DFN2 streaming backend, bounded inference worker, sounddevice full-duplex audio bridge, graceful output drain, expanded CI Python syntax check. Syntax check passed. Native streaming remains unverified.
+- 2026-12-31: Added optional DFN2 streaming backend, bounded inference worker, sounddevice full-duplex audio bridge, graceful output drain, and unit tests. Latest main CI run #27 completed successfully, including streaming unit tests. Native streaming remains unverified.\n- 2026-12-31: Started dual-model implementation on branch dual-model-gtcrn-integration: common DFN2/GTCRN interface, sherpa-onnx GTCRN adapter, optional dependency, fake-backend tests, CLI and GUI model selection, fallback option. Branch unit-test CI passed on commit d3c134f7aa086fbcfec6f01dbc36d9c420e31198. A separate actual GTCRN runtime CI job has now been added; its latest run is pending. GTCRN runtime has not yet been confirmed.
 
 
 ## Dual-model requirement and current verified inventory (31 Dec 2026)
@@ -159,3 +196,76 @@ The user explicitly reaffirmed that AURALIS must NOT be DFN2-only. Required stra
 ## Update log (additional)
 - 2026-12-31: Verified latest Actions run #27 success, including streaming unit tests with fake backend and mocked audio devices.
 - 2026-12-31: Re-inspected latest main tree and confirmed tracked model/inference/benchmark paths are DFN2-centric; no GTCRN adapter/assets/results found in current tree. Updated mandatory scope to DFN2 primary + GTCRN independent backup and set recovery/verification as next task.
+
+## Windows dual-model validation update — 31 Dec 2026 (user-provided terminal evidence)
+
+Selected working implementation branch: `dual-model-gtcrn-integration` (PR #3), head `52ac479e587e8b962648f20e4bd9d8b1fe07b7a8`. This is the sherpa-onnx GTCRN implementation, not the later PyTorch-reference experiment in PR #4.
+
+User ran the following on Windows 11 / Python 3.12.10 / torch 2.2.0+cpu:
+- `pip install -r requirements-gtcrn.txt`: sherpa-onnx 2.0.4 installed successfully.
+- `python scripts/download_gtcrn_model.py`: downloaded `models/gtcrn/gtcrn_simple.onnx` (535,638 bytes).
+- `python scripts/gtcrn_smoke.py`: actual GTCRN runtime smoke passed for 24,000 samples at 16 kHz.
+- `python auralis_app.py`: GUI processed a microphone segment through DFN2 and GTCRN. Console reported requested=DFN2 / used=DFN2 / fallback=False and requested=GTCRN / used=GTCRN / fallback=False. Outputs were saved for both.
+- `python scripts/compare_models.py "C:\\Users\\kunal\\SIH26\\noisy_input.wav" --clean "C:\\Users\\kunal\\SIH26\\reference_official.wav"`: both independent backends completed on the same input. DFN2 processing 1.548 s (RTF 0.7740); GTCRN processing 0.165 s (RTF 0.0827). JSON report was written to `results/model_comparison/noisy_input_comparison.json`. The report contents have not yet been inspected in this chat, so no PESQ/STOI/SNR result is claimed here.
+- Separate GUI segment timings in the supplied log: DFN2 8.204 s / segment RTF 0.6319; GTCRN 0.603 s / segment RTF 0.0464. These timings are from a different captured segment and must not be mixed with the comparison WAV timings.
+
+GitHub verification at this update:
+- `main` remains at `9a05160013c67b49a041208d2f7d1e879ec27d75`.
+- PR #3 branch head is `52ac479e587e8b962648f20e4bd9d8b1fe07b7a8`; it is 31 commits ahead and 0 behind main.
+- GitHub Actions push run #62 and PR run #63 for that head both completed successfully.
+- PR #4 (`feature/dual-model-gtcrn`) is a separate PyTorch-reference GTCRN experiment. Its adapter uses `torch.stft(..., return_complex=False)` and passes the real-pair tensor directly to `torch.istft`; the user's supplied log records an ISTFT complex-input error and a fallback. Do not combine this backend with the working sherpa-onnx implementation without fixing and independently validating it.
+- PR #3 remains draft pending inspection of the generated comparison JSON, matched 90-case evaluation, and review of the complete Windows GUI regression. Do not merge solely on the one-WAV runtime result.
+
+### Immediate next actions
+1. Stay on `dual-model-gtcrn-integration` for the validated ONNX implementation; preserve local modifications before switching away from `feature/dual-model-gtcrn`.
+2. Inspect `results/model_comparison/noisy_input_comparison.json` and confirm PESQ/STOI/SNR values and metric errors.
+3. Run the full existing 90-case set through both models with identical case IDs; produce per-noise-class/per-SNR results and aggregate metrics. Do not change dataset IDs or silently skip failures.
+4. Keep GTCRN's current verified scope as offline segment/WAV enhancement. Do not claim GTCRN streaming or ARM64 deployment.
+5. Continue preserving the original DFN2 GUI/CLI behaviour and DFN2 default.
+
+## Single-WAV objective-metric report inspected — 31 Dec 2026
+
+User supplied the full contents of `results/model_comparison/noisy_input_comparison.json` for a 2.0-second, 48 kHz input. Both models report `fallback_used: false`.
+
+Observed values (one sample only; not a benchmark conclusion):
+- Noisy reference SNR: 36.1198 dB.
+- DFN2: enhanced SNR 64.8002 dB; reported SNR improvement +28.6804 dB; PESQ 4.6439 vs noisy 4.6187; STOI 1.0000 vs noisy 0.99977; processing 1.5481 s; RTF 0.7740.
+- GTCRN: enhanced SNR 25.2088 dB; reported SNR improvement -10.9110 dB; PESQ 4.3818 vs noisy 4.6187; STOI 0.99856 vs noisy 0.99977; processing 0.1654 s; RTF 0.0827.
+- On this single file GTCRN is about 9.35x faster by the script's measured wall time, but quality metrics are lower than DFN2 and lower than the already-high noisy baseline. This is not evidence of GTCRN quality across the target dataset.
+
+Metric implementation caveats discovered by inspecting `scripts/compare_models.py`:
+- PESQ/STOI/SNR calculations compare the clean/noisy/enhanced arrays by truncating them to the shortest length; there is no explicit delay/cross-correlation alignment or gain alignment.
+- The SNR calculation is plain reference-to-estimate error power, not SI-SDR; it can be strongly affected by delay, gain and output alignment.
+- The 2-second sample already has PESQ 4.6187 and STOI 0.99977, close to their upper limits. It is a weak stress case for speech enhancement.
+- Therefore retain these values as an exploratory single-file observation only. Before the 90-case run, validate the noisy/clean pairing, sample rate, duration, leading/trailing alignment, clipping and metric implementation. Add SI-SDR (with scale-invariant alignment) alongside explicitly named SNR, and report metric errors rather than silently dropping failed cases.
+
+Local Windows working-tree state reported by user (branch not yet re-confirmed):
+- Modified tracked file: `RUN_AURALIS.bat`.
+- Untracked review files: `benchmark_review.txt`, `gtcrn_review2.txt`.
+- Untracked model checkpoint directory: `models/checkpoints/`.
+- Untracked result directories: `results/benchmark_gtcrn/`, `results/model_comparison/`, `results/quality_evaluation/`.
+- Untracked scripts: `src/models/benchmark_gtcrn.py`, `src/models/evaluate_dfn2_quality.py`, `src/models/test_gtcrn_streaming.py`.
+These local artifacts may contain important benchmark work. Do not clean, reset, checkout-overwrite or delete them. Inspect and preserve them before branch switching or merging.
+
+GitHub main was rechecked after the report: still at `9a05160013c67b49a041208d2f7d1e879ec27d75` at the time of inspection. No main-branch changes were made. The report review and this handover note are committed only to `dual-model-gtcrn-integration`.
+
+### Next Windows inspection commands
+Before any branch switch, create a safety copy of the modified/untracked worktree files and report the active branch:
+```powershell
+git branch --show-current
+git status --short
+New-Item -ItemType Directory -Force .\_local_backup_20261231 | Out-Null
+Copy-Item .\RUN_AURALIS.bat .\_local_backup_20261231\ -Force
+Copy-Item .\benchmark_review.txt, .\gtcrn_review2.txt .\_local_backup_20261231\ -Force
+Copy-Item .\src\models\benchmark_gtcrn.py, .\src\models\evaluate_dfn2_quality.py, .\src\models\test_gtcrn_streaming.py .\_local_backup_20261231\ -Force
+Copy-Item .\results\benchmark_gtcrn, .\results\model_comparison, .\results\quality_evaluation, .\models\checkpoints .\_local_backup_20261231\ -Recurse -Force
+```
+Then inspect the local review notes and script diffs:
+```powershell
+Get-Content .\benchmark_review.txt
+Get-Content .\gtcrn_review2.txt
+Get-Content .\src\models\benchmark_gtcrn.py
+Get-Content .\src\models\evaluate_dfn2_quality.py
+Get-Content .\src\models\test_gtcrn_streaming.py
+```
+Do not run the full 90-case benchmark until the case manifest, clean-reference pairing and metric alignment have been audited. Do not discard any local changes.

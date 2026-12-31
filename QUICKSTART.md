@@ -1,6 +1,6 @@
 # AURALIS Quick Start
 
-AURALIS is an AI-based digital speech-enhancement prototype using DeepFilterNet2.
+AURALIS is an AI-based digital speech-enhancement prototype with DFN2 as primary and GTCRN as an independent backup model.
 
 ## Windows desktop application
 
@@ -22,7 +22,7 @@ If PowerShell blocks local scripts, use:
 
 1. Select a WAV file, or select the microphone and press Start microphone.
 2. For microphone input, press Stop & use recording when finished.
-3. Press Enhance with DFN2.
+3. Select DFN2 (primary) or GTCRN (backup), optionally enable fallback, then press Enhance Audio.
 4. Play the original and enhanced audio. Generated WAV files are saved under results/auralis_run/.
 
 The first model load may download DeepFilterNet2 model assets and take longer.
@@ -47,10 +47,24 @@ List audio devices:
 python auralis_run.py devices
 ```
 
-## Model and processing status
+## Model setup
 
-- Primary: DeepFilterNet2, explicitly selected by the inference code.
-- Backup: GTCRN is not wired as a complete model/inference backend in this branch.
+DFN2 remains the default path. To enable GTCRN, run:
+
+```powershell
+python -m pip install -r requirements-gtcrn.txt
+python scripts/download_gtcrn_model.py
+```
+
+The GUI offers DFN2/GTCRN selection and optional fallback. CLI examples:
+
+```powershell
+python auralis_run.py enhance input.wav --model gtcrn -o results/gtcrn.wav
+python auralis_run.py enhance input.wav --model dfn2 --fallback -o results/fallback.wav
+```
+
+- Primary: DeepFilterNet2.
+- Backup: GTCRN through the optional sherpa-onnx runtime and published ONNX model. Runtime availability depends on installing the optional package and model artifact.
 - Microphone: capture-until-stop followed by whole-segment enhancement, not zero-latency streaming.
 - Physical ANC: not implemented; AURALIS is digital speech enhancement.
 - Embedded: Radxa ZERO 3W deployment remains a separate integration and validation stage.

@@ -74,7 +74,7 @@ MEMS Microphone
  Headset / Radio
 `
 
-The first proposed embedded engineering platform is Raspberry Pi Compute Module 5.
+The embedded target is a low-cost ARM64 single-board computer; Radxa ZERO 3E/3W is under evaluation. Board selection remains gated on native runtime, audio I/O and latency validation.
 
 ## Repository
 
@@ -122,8 +122,8 @@ Launch the AURALIS desktop GUI on Windows:
 .\run_auralis.ps1
 ```
 
-Or double-click `run_auralis.bat`. The GUI supports WAV selection, microphone capture until Stop, DeepFilterNet2 segment enhancement, audio-device selection, and original/enhanced playback. Outputs are written to `results/auralis_run/`.
+Or double-click `run_auralis.bat`. The GUI supports WAV selection, microphone capture until Stop, DFN2/GTCRN model selection, optional model fallback, audio-device selection, and original/enhanced playback. Outputs are written to `results/auralis_run/`.
 
-**Processing boundary:** microphone audio is processed after recording stops. This is segment-based enhancement, not causal streaming, zero-latency communication, or physical acoustic ANC. DeepFilterNet2 is the active primary model. GTCRN is not exposed as a working backup until its model assets and complete inference path are present.
+**Processing boundary:** microphone audio is processed after recording stops. This is segment-based enhancement, not causal streaming, zero-latency communication, or physical acoustic ANC. DeepFilterNet2 is the primary model and GTCRN has an independent selectable backend with optional fallback. The GTCRN ONNX artifact and native runtime must be installed and verified before claiming end-to-end GTCRN availability.
 
 See [QUICKSTART.md](QUICKSTART.md) and [SOFTWARE_STATUS.md](SOFTWARE_STATUS.md). The Windows desktop workflow does not establish Radxa ZERO 3W compatibility; board deployment still requires ARM64 software/audio integration and on-device measurements.

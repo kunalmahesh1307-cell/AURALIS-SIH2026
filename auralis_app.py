@@ -9,7 +9,7 @@ import numpy as np
 import sounddevice as sd
 import soundfile as sf
 from df.enhance import init_df
-from auralis_run import process_wav, RESULTS
+from auralis_run import process_wav, process_dual_wav, RESULTS
 
 class AuralisApp:
     def __init__(self, root):
@@ -22,6 +22,8 @@ class AuralisApp:
         self.input_devices={"System default":None}; self.output_devices={"System default":None}
         self.input_choice=tk.StringVar(value="System default")
         self.output_choice=tk.StringVar(value="System default")
+        self.model_choice=tk.StringVar(value="dfn2")
+        self.fallback_choice=tk.BooleanVar(value=True)
         self.status=tk.StringVar(value="Ready. Choose a WAV file or record from a microphone.")
         self.source_text=tk.StringVar(value="No input selected")
         self.result_text=tk.StringVar(value="No enhanced output yet")
@@ -37,7 +39,7 @@ class AuralisApp:
         tk.Label(head,text="AURALIS",bg="#111b2e",fg="white",font=("Segoe UI",27,"bold")).pack(anchor="w")
         tk.Label(head,text="AI-BASED DIGITAL SPEECH ENHANCEMENT",bg="#111b2e",fg="#80aaff",font=("Segoe UI",11,"bold")).pack(anchor="w")
         body=tk.Frame(self.root,bg="#0b1220",padx=24,pady=18); body.pack(fill="both",expand=True)
-        tk.Label(body,text="PRIMARY MODEL: DeepFilterNet2",bg="#162238",fg="#dbe7ff",font=("Segoe UI",12,"bold"),padx=14,pady=12).pack(fill="x")
+        tk.Label(body,text="DFN2 PRIMARY  |  GTCRN BACKUP",bg="#162238",fg="#dbe7ff",font=("Segoe UI",12,"bold"),padx=14,pady=12).pack(fill="x")
         devices=tk.LabelFrame(body,text="Audio devices",bg="#0b1220",fg="#9dbaff",padx=12,pady=10); devices.pack(fill="x",pady=14)
         tk.Label(devices,text="Microphone",bg="#0b1220",fg="#dbe7ff").grid(row=0,column=0,sticky="w")
         self.in_combo=ttk.Combobox(devices,textvariable=self.input_choice,state="readonly",width=48); self.in_combo.grid(row=0,column=1,padx=8,pady=4,sticky="ew")
@@ -50,8 +52,13 @@ class AuralisApp:
         ttk.Button(source,text="Start microphone",command=self.start_recording).pack(side="left",padx=7)
         self.stop_btn=ttk.Button(source,text="Stop & use recording",command=self.stop_recording,state="disabled"); self.stop_btn.pack(side="left")
         tk.Label(source,textvariable=self.source_text,bg="#0b1220",fg="#c5d3ec",wraplength=800,justify="left").pack(anchor="w",pady=(12,0))
+        model_bar=tk.Frame(body,bg="#0b1220"); model_bar.pack(fill="x",pady=(12,0))
+        tk.Label(model_bar,text="Enhancement model",bg="#0b1220",fg="#dbe7ff").pack(side="left")
+        self.model_combo=ttk.Combobox(model_bar,textvariable=self.model_choice,state="readonly",values=("dfn2","gtcrn"),width=12)
+        self.model_combo.pack(side="left",padx=8)
+        ttk.Checkbutton(model_bar,text="Fallback to other model if selected model fails",variable=self.fallback_choice).pack(side="left",padx=8)
         actions=tk.Frame(body,bg="#0b1220"); actions.pack(fill="x",pady=15)
-        self.enhance_btn=ttk.Button(actions,text="ENHANCE WITH DFN2",command=self.enhance); self.enhance_btn.pack(side="left")
+        self.enhance_btn=ttk.Button(actions,text="ENHANCE AUDIO",command=self.enhance); self.enhance_btn.pack(side="left")
         self.play_in_btn=ttk.Button(actions,text="Play original",command=lambda:self.play(self.input_path),state="disabled"); self.play_in_btn.pack(side="left",padx=8)
         self.play_out_btn=ttk.Button(actions,text="Play enhanced",command=lambda:self.play(self.output_path),state="disabled"); self.play_out_btn.pack(side="left")
         result=tk.LabelFrame(body,text="Output",bg="#0b1220",fg="#9dbaff",padx=12,pady=10); result.pack(fill="x",pady=8)
@@ -111,7 +118,7 @@ class AuralisApp:
             sf.write(str(self.input_path),np.clip(audio,-1,1),self.capture_rate,subtype="PCM_16")
             self.source_text.set(f"{self.input_path} ({len(audio)/self.capture_rate:.1f} seconds)")
             self.play_in_btn.configure(state="normal"); self.enhance_btn.configure(state="normal"); self.stop_btn.configure(state="disabled")
-            self.status.set("Recording saved. Press Enhance with DFN2.")
+            self.status.set("Recording saved. Choose DFN2 or GTCRN, then enhance.")
         except Exception as e:
             self.stop_btn.configure(state="disabled"); self.enhance_btn.configure(state="normal")
             self.status.set(f"Recording save failed: {e}"); messagebox.showerror("Recording error",str(e))
@@ -122,13 +129,18 @@ class AuralisApp:
             messagebox.showwarning("Input required","Choose a WAV file or record microphone audio first."); return
         self.processing=True; self.enhance_btn.configure(state="disabled")
         self.play_in_btn.configure(state="disabled"); self.play_out_btn.configure(state="disabled")
-        self.progress.start(12); self.status.set("Loading DeepFilterNet2 and enhancing audio. First model load may take longer.")
+        selected_model=self.model_choice.get()
+        fallback_enabled=bool(self.fallback_choice.get())
+        self.progress.start(12); self.status.set(f"Loading {selected_model.upper()} and enhancing audio. First model load may take longer.")
         source=self.input_path; stamp=time.strftime("%Y%m%d_%H%M%S")
-        output=RESULTS/f"{source.stem}_auralis_dfn2_{stamp}.wav"
+        output=RESULTS/f"{source.stem}_auralis_{selected_model}_{stamp}.wav"
         def worker():
             try:
-                model,state,_=init_df("DeepFilterNet2")
-                result=process_wav(source,output,model,state)
+                if selected_model == "dfn2" and not fallback_enabled:
+                    model,state,_=init_df("DeepFilterNet2")
+                    result=process_wav(source,output,model,state)
+                else:
+                    result=process_dual_wav(source,output,selected_model,fallback_enabled)
                 self.root.after(0,lambda p=result:self.enhance_complete(p))
             except Exception as e:
                 detail=traceback.format_exc()
