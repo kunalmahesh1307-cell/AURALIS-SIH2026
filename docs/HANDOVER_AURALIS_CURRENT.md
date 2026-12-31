@@ -136,7 +136,7 @@ Validation still required:
 - Download/install the optional GTCRN model/runtime and execute a real WAV inference.
 - Run the existing DFN2 GUI baseline after the GUI selector change.
 - Run scripts/compare_models.py across the existing 90-case set with clean references; inspect PESQ, STOI, SNR/SI-SDR and RTF results. The comparison runner is now present.
-- Verify ARM64 sherpa-onnx wheel/runtime and real audio on the selected SBC.
+- Verify Windows sherpa-onnx runtime (a dedicated Windows CI job has been added) and ARM64 sherpa-onnx wheel/runtime plus real audio on the selected SBC.
 The GTCRN adapter has passed real ONNX inference smoke testing on Ubuntu x86_64 with sherpa-onnx 2.0.4 and the downloaded 535,638-byte ONNX artifact. Windows-specific and ARM64 runtime/audio validation remain open.
 
 New CLI examples:
